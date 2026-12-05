@@ -1,0 +1,2500 @@
+<!DOCTYPE html>
+<html lang="th" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="theme-color" content="#09090b">
+    <title>StudioEQ Pro - ปรับแต่งเสียงและ EQ ออนไลน์</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Google Fonts: Prompt (Thai) & Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+    <!-- Tailwind Config -->
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Prompt', 'Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        studio: {
+                            bg: '#09090b',
+                            panel: '#121217',
+                            card: '#18181f',
+                            border: '#272732',
+                            cyan: '#06b6d4',
+                            violet: '#8b5cf6',
+                        }
+                    }
+                }
+            }
+        };
+    </script>
+
+    <!-- Custom Styles for Studio Faders, Scrollbars & Animations -->
+    <style>
+        body {
+            background-color: #09090b;
+            background-image: 
+                radial-gradient(circle at 15% 10%, rgba(6, 182, 212, 0.08) 0%, transparent 40%),
+                radial-gradient(circle at 85% 90%, rgba(139, 92, 246, 0.08) 0%, transparent 40%);
+            color: #f4f4f5;
+            overflow-x: hidden;
+            -webkit-tap-highlight-color: transparent;
+            padding-top: max(0.75rem, env(safe-area-inset-top));
+            padding-bottom: max(1rem, env(safe-area-inset-bottom));
+            padding-left: max(0.75rem, env(safe-area-inset-left));
+            padding-right: max(0.75rem, env(safe-area-inset-right));
+        }
+
+        /* Touch-friendly adjustments for Mobile & iPad */
+        @media (pointer: coarse) {
+            input[type="range"].studio-slider {
+                height: 8px;
+            }
+            input[type="range"].studio-slider::-webkit-slider-thumb {
+                width: 22px;
+                height: 22px;
+            }
+            input[type="range"].eq-fader::-webkit-slider-thumb {
+                width: 28px;
+                height: 18px;
+            }
+            .eq-fader-wrap {
+                width: 48px;
+                height: 185px;
+            }
+        }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #121217;
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #2e2e3a;
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #06b6d4;
+        }
+
+        /* Horizontal Range Slider (Seek, Volume) */
+        input[type="range"].studio-slider {
+            -webkit-appearance: none;
+            appearance: none;
+            background: #272732;
+            height: 6px;
+            border-radius: 9999px;
+            outline: none;
+        }
+        input[type="range"].studio-slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #06b6d4, #8b5cf6);
+            cursor: pointer;
+            box-shadow: 0 0 10px rgba(6, 182, 212, 0.6);
+            border: 2px solid #ffffff;
+            transition: transform 0.15s ease;
+        }
+        input[type="range"].studio-slider::-webkit-slider-thumb:hover {
+            transform: scale(1.15);
+        }
+
+        /* Vertical EQ Fader Container & Slider */
+        .eq-fader-wrap {
+            position: relative;
+            width: 44px;
+            height: 180px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        input[type="range"].eq-fader {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 170px;
+            height: 6px;
+            background: #272732;
+            border-radius: 9999px;
+            transform: rotate(-90deg);
+            outline: none;
+            cursor: pointer;
+            touch-action: none;
+        }
+        input[type="range"].eq-fader::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 22px;
+            height: 14px;
+            border-radius: 4px;
+            background: linear-gradient(90deg, #06b6d4, #8b5cf6);
+            border: 1.5px solid #e4e4e7;
+            box-shadow: 0 0 10px rgba(139, 92, 246, 0.5);
+            cursor: grab;
+            transition: box-shadow 0.15s ease, transform 0.1s ease;
+        }
+        input[type="range"].eq-fader::-webkit-slider-thumb:active {
+            cursor: grabbing;
+            box-shadow: 0 0 16px rgba(6, 182, 212, 0.9);
+            transform: scale(1.1);
+        }
+        input[type="range"].eq-fader::-moz-range-thumb {
+            width: 22px;
+            height: 14px;
+            border-radius: 4px;
+            background: linear-gradient(90deg, #06b6d4, #8b5cf6);
+            border: 1.5px solid #e4e4e7;
+            box-shadow: 0 0 10px rgba(139, 92, 246, 0.5);
+            cursor: grab;
+        }
+
+        /* EQ Center Line */
+        .eq-zero-line {
+            position: absolute;
+            top: 50%;
+            left: 6px;
+            right: 6px;
+            height: 1px;
+            background: rgba(255, 255, 255, 0.15);
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        /* Smooth Window Transitions */
+        .window-transition {
+            transition: opacity 0.35s cubic-bezier(0.16, 1, 0.3, 1), transform 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+        .window-minimized {
+            opacity: 0;
+            transform: scale(0.92) translateY(30px);
+            pointer-events: none;
+            position: fixed;
+            visibility: hidden;
+        }
+
+        /* Floating Tab Transition */
+        .mini-tab-hidden {
+            opacity: 0;
+            transform: translateY(30px) scale(0.9);
+            pointer-events: none;
+            visibility: hidden;
+        }
+        .mini-tab-visible {
+            opacity: 1;
+            transform: translateY(0) scale(1);
+            pointer-events: auto;
+            visibility: visible;
+        }
+
+        /* Neon Glow Utility */
+        .glow-cyan {
+            box-shadow: 0 0 20px rgba(6, 182, 212, 0.25);
+        }
+        .glow-violet {
+            box-shadow: 0 0 20px rgba(139, 92, 246, 0.25);
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col items-center justify-center p-3 sm:p-5 selection:bg-cyan-500/30 selection:text-cyan-200">
+
+    <!-- Toast Notification Container -->
+    <div id="toast-container" class="fixed top-4 left-1/2 -translate-x-1/2 z-50 flex flex-col gap-2 w-[90%] max-w-md pointer-events-none"></div>
+
+    <!-- ========================================================= -->
+    <!-- MAIN STUDIO APPLICATION WINDOW                            -->
+    <!-- ========================================================= -->
+    <main id="main-window" class="window-transition w-full max-w-6xl bg-studio-panel/90 backdrop-blur-xl border border-studio-border rounded-3xl shadow-2xl overflow-hidden flex flex-col">
+        
+        <!-- Top Header Bar -->
+        <header class="flex flex-wrap items-center justify-between gap-3 px-4 sm:px-6 py-4 bg-studio-card/80 border-b border-studio-border">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-cyan-500 to-violet-600 flex items-center justify-center shadow-lg glow-cyan shrink-0">
+                    <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19V6l12-3v13M9 19c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zm12-3c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zM9 10l12-3"></path>
+                    </svg>
+                </div>
+                <div>
+                    <h1 class="text-lg sm:text-xl font-bold tracking-tight bg-gradient-to-r from-cyan-400 to-violet-400 bg-clip-text text-transparent">
+                        StudioEQ Pro
+                    </h1>
+                    <p class="text-xs text-zinc-400">ระบบปรับแต่งเสียง 10-Band EQ &amp; เครื่องเล่นเพลง</p>
+                </div>
+            </div>
+
+            <!-- Right Controls: Status & Minimize Button -->
+            <div class="flex items-center gap-2 sm:gap-3">
+                <div id="audio-status-badge" class="hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-full bg-zinc-900/90 border border-zinc-800 text-xs text-zinc-400">
+                    <span id="status-dot" class="w-2 h-2 rounded-full bg-zinc-500"></span>
+                    <span id="status-text">พร้อมใช้งาน</span>
+                </div>
+
+                <!-- Minimize to Floating Tab Button -->
+                <button id="btn-minimize" class="flex items-center gap-2 px-3.5 py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 hover:border-cyan-500/50 text-zinc-100 text-xs sm:text-sm font-medium transition-all active:scale-95 cursor-pointer" title="ย่อหน้าต่างเป็นแท็บขนาดเล็ก">
+                    <svg class="w-4 h-4 text-cyan-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>
+                    </svg>
+                    <span>ย่อเป็นแท็บ</span>
+                </button>
+            </div>
+        </header>
+
+        <!-- Main Workspace Content -->
+        <div class="p-4 sm:p-6 flex flex-col gap-5">
+
+            <!-- Audio Source Selector Tabs -->
+            <section class="grid grid-cols-3 gap-2 p-1.5 bg-zinc-900/90 rounded-2xl border border-studio-border">
+                <button data-source="local" class="source-tab min-h-[46px] flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2 py-2.5 px-2 rounded-xl text-xs sm:text-sm font-medium transition-all cursor-pointer bg-gradient-to-r from-cyan-500/20 to-violet-500/20 text-cyan-300 border border-cyan-500/40">
+                    <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19V6l12-3v13M9 19c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zm12-3c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2z"></path></svg>
+                    <span class="text-center leading-tight">ไฟล์จากเครื่อง</span>
+                </button>
+                <button data-source="capture" class="source-tab min-h-[46px] flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2 py-2.5 px-2 rounded-xl text-xs sm:text-sm font-medium transition-all cursor-pointer text-zinc-400 hover:text-zinc-200 hover:bg-zinc-800/60 border border-transparent">
+                    <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"></path></svg>
+                    <span class="text-center leading-tight">ดึงเสียงแท็บ / สด</span>
+                </button>
+                <button data-source="demo" class="source-tab min-h-[46px] flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2 py-2.5 px-2 rounded-xl text-xs sm:text-sm font-medium transition-all cursor-pointer text-zinc-400 hover:text-zinc-200 hover:bg-zinc-800/60 border border-transparent">
+                    <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path></svg>
+                    <span class="text-center leading-tight">บีททดสอบในตัว</span>
+                </button>
+            </section>
+
+            <!-- Top Grid: Spectrum Visualizer + Active Source Panel -->
+            <div class="grid grid-cols-1 md:grid-cols-12 gap-4 sm:gap-5">
+                
+                <!-- Left/Top: Real-time Spectrum Visualizer & Master Controls (7 cols) -->
+                <div class="md:col-span-7 flex flex-col gap-4 bg-studio-card/70 border border-studio-border rounded-2xl p-4">
+                    <div class="flex items-center justify-between gap-2">
+                        <div class="flex items-center gap-2 min-w-0">
+                            <span class="w-2 h-2 rounded-full bg-cyan-400 animate-pulse shrink-0"></span>
+                            <span id="now-playing-title" class="text-xs sm:text-sm font-semibold text-zinc-200 truncate">ยังไม่ได้เลือกแหล่งเสียง</span>
+                        </div>
+                        <span class="text-[11px] font-mono text-zinc-500 shrink-0">REALTIME FFT</span>
+                    </div>
+
+                    <!-- Main Spectrum Canvas & Optional Video/Tab Preview -->
+                    <div class="relative w-full h-40 sm:h-48 bg-zinc-950 rounded-xl border border-zinc-800/80 overflow-hidden">
+                        <canvas id="main-visualizer" class="w-full h-full block"></canvas>
+                        
+                        <!-- Captured Tab Video Preview (Muted so audio ONLY goes through Web Audio EQ) -->
+                        <video id="capture-preview-video" autoplay playsinline muted class="hidden absolute inset-0 w-full h-full object-contain bg-black z-10"></video>
+
+                        <!-- Local Video/Audio Element (Routed through Web Audio EQ) -->
+                        <video id="media-element" crossorigin="anonymous" playsinline class="hidden absolute inset-0 w-full h-full object-contain bg-black z-10"></video>
+
+                        <!-- Subtle Frequency Labels Overlay -->
+                        <div class="absolute bottom-1 left-2 right-2 flex justify-between text-[10px] text-zinc-600 pointer-events-none select-none font-mono">
+                            <span>SUB</span><span>BASS</span><span>LOW-MID</span><span>MID</span><span>HIGH-MID</span><span>TREBLE</span>
+                        </div>
+                    </div>
+
+                    <!-- Master Transport & Volume Bar -->
+                    <div class="flex flex-col gap-3 pt-1">
+                        <!-- Seek Bar (Visible for Local Files) -->
+                        <div id="seek-container" class="flex items-center gap-3">
+                            <span id="time-current" class="text-xs font-mono text-zinc-400 w-10 text-right">0:00</span>
+                            <input type="range" id="seek-slider" min="0" max="100" value="0" step="0.1" class="studio-slider flex-1">
+                            <span id="time-duration" class="text-xs font-mono text-zinc-400 w-10">0:00</span>
+                        </div>
+
+                        <!-- Playback Buttons & Master Volume -->
+                        <div class="flex flex-wrap items-center justify-between gap-3">
+                            <div class="flex items-center gap-2">
+                                <button id="btn-prev" class="p-2.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-300 transition active:scale-95 cursor-pointer" title="เพลงก่อนหน้า">
+                                    <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M6 6h2v12H6zm3.5 6l8.5 6V6z"/></svg>
+                                </button>
+                                <button id="btn-play-pause" class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-cyan-500 to-violet-600 hover:from-cyan-400 hover:to-violet-500 text-white font-semibold flex items-center gap-2 shadow-lg glow-cyan transition active:scale-95 cursor-pointer">
+                                    <svg id="icon-play" class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+                                    <svg id="icon-pause" class="w-5 h-5 hidden" fill="currentColor" viewBox="0 0 24 24"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg>
+                                    <span id="text-play-pause" class="text-sm">เล่น</span>
+                                </button>
+                                <button id="btn-next" class="p-2.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-300 transition active:scale-95 cursor-pointer" title="เพลงถัดไป">
+                                    <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z"/></svg>
+                                </button>
+                            </div>
+
+                            <!-- Master Volume -->
+                            <div class="flex items-center gap-2.5 bg-zinc-900/80 px-3 py-2 rounded-xl border border-zinc-800">
+                                <svg class="w-4 h-4 text-cyan-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z"></path>
+                                </svg>
+                                <input type="range" id="volume-slider" min="0" max="1.5" step="0.01" value="1" class="studio-slider w-24 sm:w-28">
+                                <span id="volume-val" class="text-xs font-mono text-zinc-300 w-9 text-right">100%</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Right/Bottom: Source-Specific Control Panel (5 cols) -->
+                <div class="md:col-span-5 bg-studio-card/70 border border-studio-border rounded-2xl p-4 flex flex-col justify-between min-h-[260px]">
+                    
+                    <!-- PANEL 1: Local Files & Playlist -->
+                    <div id="panel-local" class="source-panel flex flex-col h-full gap-3">
+                        <label id="dropzone" class="flex flex-col items-center justify-center p-4 border-2 border-dashed border-zinc-700 hover:border-cyan-500/70 rounded-xl bg-zinc-900/50 hover:bg-zinc-900/90 transition cursor-pointer text-center">
+                            <input type="file" id="file-input" accept="audio/*,video/*,.mp3,.wav,.m4a,.ogg,.flac,.mp4,.webm,.mov" multiple class="hidden">
+                            <svg class="w-7 h-7 text-cyan-400 mb-1.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"></path>
+                            </svg>
+                            <span class="text-xs sm:text-sm font-medium text-zinc-200">แตะเลือกไฟล์เพลง / วิดีโอ (หรือลากวาง)</span>
+                            <span class="text-[11px] text-zinc-500 mt-0.5">รองรับ MP3, WAV, M4A, MP4, MOV (คลังรูปภาพ/แอปไฟล์ iPhone &amp; iPad)</span>
+                        </label>
+
+                        <div class="flex-1 flex flex-col min-h-[120px] max-h-[180px]">
+                            <div class="flex items-center justify-between mb-1.5 px-1">
+                                <span id="playlist-count" class="text-xs font-medium text-zinc-400">รายการเพลง (0)</span>
+                                <button id="btn-clear-playlist" class="text-[11px] text-rose-400 hover:text-rose-300 transition cursor-pointer">ล้างรายการ</button>
+                            </div>
+                            <ul id="playlist-items" class="flex-1 overflow-y-auto space-y-1 pr-1 text-xs">
+                                <li class="text-zinc-500 text-center py-6">ยังไม่มีไฟล์เพลงในรายการ</li>
+                            </ul>
+                        </div>
+                    </div>
+
+                    <!-- PANEL 2: Tab / System Audio Capture & Mobile Live Input -->
+                    <div id="panel-capture" class="source-panel hidden flex-col h-full justify-between gap-3">
+                        <div class="space-y-2.5">
+                            <div class="flex flex-wrap items-center justify-between gap-1.5">
+                                <h3 class="text-sm font-semibold text-cyan-300">ดึงเสียงจากแท็บ / แหล่งเสียงภายนอก</h3>
+                                <span id="capture-badge" class="text-[10px] px-2.5 py-0.5 rounded-full bg-zinc-800 text-zinc-400">ไม่ได้เชื่อมต่อ</span>
+                            </div>
+                            
+                            <!-- Mobile / iPad / Safari Notice -->
+                            <div id="capture-unsupported-msg" class="hidden p-3 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-200 text-xs leading-relaxed space-y-1.5">
+                                <p><strong>ข้อจำกัดของ iPhone / iPad (Safari) และมือถือ:</strong> ระบบปฏิบัติการ iOS/iPadOS และ Android ไม่อนุญาตให้หน้าเว็บดึงเสียงข้ามแอป (เช่น เปิด Safari แล้วดึงเสียงจากแอป YouTube โดยตรง) เพื่อความปลอดภัย</p>
+                                <p class="text-cyan-200"><strong>วิธีใช้งานบน iPhone / iPad ที่ทำได้จริง:</strong></p>
+                                <ul class="list-disc list-inside text-[11px] text-zinc-200 space-y-0.5">
+                                    <li>ใช้ปุ่ม <strong>"รับเสียงสด (อินเทอร์เฟซ/ไมค์)"</strong> ด้านล่าง สำหรับต่อสาย USB-C / Audio Interface Loopback</li>
+                                    <li>หรือกด <strong>"เลือกวิดีโอ/ไฟล์จากเครื่อง"</strong> เพื่อเปิดไฟล์เพลงหรือคลิปอัดหน้าจอ (.mov/.mp4) จากคลังรูปภาพ</li>
+                                </ul>
+                            </div>
+
+                            <!-- Desktop Instructions -->
+                            <div id="capture-desktop-guide" class="p-3 rounded-xl bg-zinc-900/80 border border-zinc-800 text-xs text-zinc-300 space-y-1 leading-relaxed">
+                                <p class="font-medium text-violet-300">สำหรับคอมพิวเตอร์ (ป้องกันเสียงซ้อน):</p>
+                                <p>1. กด <strong>"เริ่มดึงเสียงจากแท็บ"</strong> แล้วเลือกที่หมวด <strong class="text-cyan-300">"แท็บ Chrome / Edge"</strong> (หลีกเลี่ยงการเลือกแชร์ทั้งหน้าจอ)</p>
+                                <p>2. ติ๊กถูกที่ช่อง <strong class="text-cyan-300">"แชร์เสียงแท็บ" (Share tab audio)</strong> แล้วกดแชร์</p>
+                            </div>
+
+                            <!-- Real-time Echo / Double Audio Warning (Auto-shown if browser did not mute source tab) -->
+                            <div id="capture-echo-warning" class="hidden p-3 rounded-xl bg-rose-500/15 border border-rose-500/40 text-rose-200 text-xs leading-relaxed space-y-1.5">
+                                <p class="font-semibold text-rose-300 flex items-center gap-1.5">
+                                    <span>⚠️ ตรวจพบว่าเสียงจากแท็บต้นทางยังเปิดอยู่ (อาจเกิดเสียงซ้อน)</span>
+                                </p>
+                                <p id="capture-echo-warning-text"></p>
+                            </div>
+
+                            <!-- Collapsible Echo Tip -->
+                            <details id="capture-echo-tip" class="group rounded-xl bg-zinc-900/60 border border-zinc-800/80 text-[11px] text-zinc-400">
+                                <summary class="px-3 py-2 cursor-pointer font-medium text-zinc-300 hover:text-cyan-300 transition select-none list-none flex items-center justify-between">
+                                    <span>หากได้ยินเสียงซ้อน (Echo) ทำอย่างไร?</span>
+                                    <span class="group-open:rotate-180 transition-transform">▾</span>
+                                </summary>
+                                <div class="px-3 pb-2.5 pt-0.5 leading-relaxed text-zinc-400 border-t border-zinc-800/60">
+                                    หากเบราว์เซอร์ของคุณไม่รองรับการปิดเสียงแท็บอัตโนมัติ ให้<strong>คลิกขวาที่แท็บ YouTube ด้านบน</strong> แล้วเลือก <strong class="text-cyan-300">"ปิดเสียงเว็บไซต์ (Mute site)"</strong> แทนครับ <span class="text-rose-400">(ห้ามกดปิดเสียงที่ตัวเล่นวิดีโอในหน้า YouTube เพราะเสียงจะไม่ถูกส่งมาที่นี่)</span>
+                                </div>
+                            </details>
+                        </div>
+
+                        <div class="flex flex-col gap-2">
+                            <!-- Desktop Tab Capture Buttons -->
+                            <div class="flex flex-wrap gap-2">
+                                <button id="btn-start-capture" class="flex-1 min-h-[44px] py-2.5 px-4 rounded-xl bg-gradient-to-r from-cyan-500 to-violet-600 hover:from-cyan-400 hover:to-violet-500 text-white text-xs sm:text-sm font-medium shadow-lg transition active:scale-95 cursor-pointer flex items-center justify-center gap-2">
+                                    <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z"></path></svg>
+                                    <span>เริ่มดึงเสียงจากแท็บ</span>
+                                </button>
+                                <button id="btn-toggle-preview" class="hidden flex-1 min-h-[44px] py-2.5 px-3 rounded-xl bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 text-cyan-300 text-xs sm:text-sm font-medium transition active:scale-95 cursor-pointer">
+                                    แสดงภาพจากแท็บ (Preview)
+                                </button>
+                                <button id="btn-stop-capture" class="hidden min-h-[44px] py-2.5 px-4 rounded-xl bg-rose-500/20 hover:bg-rose-500/30 border border-rose-500/40 text-rose-300 text-xs sm:text-sm font-medium transition active:scale-95 cursor-pointer">
+                                    หยุดดึงเสียง
+                                </button>
+                            </div>
+
+                            <!-- Mobile / iPad Live Input & Quick File Picker -->
+                            <div class="flex flex-wrap gap-2">
+                                <button id="btn-start-mic" class="flex-1 min-h-[42px] py-2 px-3 rounded-xl bg-zinc-800 hover:bg-zinc-700 border border-cyan-500/40 text-cyan-300 text-xs font-medium transition active:scale-95 cursor-pointer flex items-center justify-center gap-1.5">
+                                    <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11a7 7 0 01-7 7m0 0a7 7 0 01-7-7m7 7v4m0 0H8m4 0h4m-4-8a3 3 0 01-3-3V5a3 3 0 116 0v6a3 3 0 01-3 3z"></path></svg>
+                                    <span>รับเสียงสด (อินเทอร์เฟซ/ไมค์)</span>
+                                </button>
+                                <button id="btn-stop-mic" class="hidden flex-1 min-h-[42px] py-2 px-3 rounded-xl bg-rose-500/20 hover:bg-rose-500/30 border border-rose-500/40 text-rose-300 text-xs font-medium transition active:scale-95 cursor-pointer">
+                                    หยุดรับเสียงสด
+                                </button>
+                                <button id="btn-jump-local" class="hidden min-h-[42px] py-2 px-3 rounded-xl bg-violet-600/20 hover:bg-violet-600/30 border border-violet-500/40 text-violet-200 text-xs font-medium transition active:scale-95 cursor-pointer">
+                                    เลือกไฟล์/วิดีโอ
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- PANEL 3: Built-in Demo Beat -->
+                    <div id="panel-demo" class="source-panel hidden flex-col h-full justify-between gap-3">
+                        <div>
+                            <h3 class="text-sm font-semibold text-violet-300 mb-1.5">บีทสังเคราะห์ทดสอบเสียง (Built-in Synth)</h3>
+                            <p class="text-xs text-zinc-400 leading-relaxed mb-3">
+                                สร้างจังหวะดนตรีครบทุกย่านความถี่ (Sub-Bass, Kick, Snare, Hi-Hat และ Synth Chords) ด้วย Web Audio API เพื่อให้คุณทดสอบปรับ EQ ได้ทันทีโดยไม่ต้องอัปโหลดไฟล์
+                            </p>
+
+                            <div class="grid grid-cols-2 gap-2 mb-3">
+                                <button data-beat="edm" class="beat-style-btn py-2 px-3 rounded-xl text-xs font-medium bg-violet-500/20 border border-violet-500/50 text-violet-200 cursor-pointer transition">
+                                    EDM Groove (124 BPM)
+                                </button>
+                                <button data-beat="lofi" class="beat-style-btn py-2 px-3 rounded-xl text-xs font-medium bg-zinc-900 border border-zinc-800 text-zinc-400 hover:text-zinc-200 cursor-pointer transition">
+                                    Chill Lo-Fi (85 BPM)
+                                </button>
+                            </div>
+                        </div>
+
+                        <button id="btn-toggle-demo" class="w-full py-2.5 px-4 rounded-xl bg-gradient-to-r from-violet-600 to-cyan-500 hover:from-violet-500 hover:to-cyan-400 text-white text-sm font-medium shadow-lg transition active:scale-95 cursor-pointer flex items-center justify-center gap-2">
+                            <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+                            <span id="text-toggle-demo">เริ่มเล่นบีททดสอบ</span>
+                        </button>
+                    </div>
+
+                </div>
+            </div>
+
+            <!-- ========================================================= -->
+            <!-- 10-BAND GRAPHIC EQUALIZER SECTION                         -->
+            <!-- ========================================================= -->
+            <section class="bg-studio-card/80 border border-studio-border rounded-2xl p-4 sm:p-5 flex flex-col gap-4">
+                
+                <!-- EQ Top Toolbar -->
+                <div class="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-studio-border">
+                    <div class="flex items-center gap-3">
+                        <h2 class="text-sm sm:text-base font-bold text-zinc-100 flex items-center gap-2">
+                            <svg class="w-5 h-5 text-violet-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4"></path>
+                            </svg>
+                            <span>10-Band Equalizer</span>
+                        </h2>
+
+                        <!-- EQ Bypass Toggle Switch -->
+                        <button id="btn-eq-bypass" class="flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-semibold transition-all cursor-pointer bg-cyan-500/20 text-cyan-300 border border-cyan-500/50 glow-cyan">
+                            <span id="eq-bypass-dot" class="w-2 h-2 rounded-full bg-cyan-400"></span>
+                            <span id="eq-bypass-text">เปิด EQ</span>
+                        </button>
+                    </div>
+
+                    <div class="flex flex-wrap items-center gap-2">
+                        <select id="preset-select" class="bg-zinc-900 border border-zinc-700 text-zinc-200 text-xs sm:text-sm rounded-xl px-3 py-2 outline-none focus:border-cyan-500 cursor-pointer"></select>
+
+                        <button id="btn-open-save-preset" class="px-3 py-2 rounded-xl bg-violet-600/20 hover:bg-violet-600/30 border border-violet-500/40 text-violet-300 text-xs font-medium transition active:scale-95 cursor-pointer">
+                            + บันทึกพรีเซ็ต
+                        </button>
+
+                        <button id="btn-delete-preset" class="hidden px-2.5 py-2 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/40 text-rose-300 text-xs font-medium transition active:scale-95 cursor-pointer" title="ลบพรีเซ็ตนี้">
+                            ลบ
+                        </button>
+
+                        <button id="btn-eq-reset" class="px-3 py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 text-zinc-300 text-xs font-medium transition active:scale-95 cursor-pointer">
+                            รีเซ็ต (Flat)
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Inline Save Custom Preset Bar -->
+                <div id="save-preset-bar" class="hidden flex-wrap items-center gap-2 p-3 rounded-xl bg-zinc-900/90 border border-violet-500/40">
+                    <input type="text" id="custom-preset-name" placeholder="ตั้งชื่อพรีเซ็ตของคุณ (เช่น เบสแน่นๆ)..." maxlength="24" class="flex-1 min-w-[180px] bg-zinc-950 border border-zinc-700 rounded-lg px-3 py-1.5 text-xs sm:text-sm text-zinc-100 outline-none focus:border-cyan-500">
+                    <button id="btn-confirm-save-preset" class="px-4 py-1.5 rounded-lg bg-cyan-500 hover:bg-cyan-400 text-zinc-950 font-semibold text-xs sm:text-sm transition cursor-pointer">บันทึก</button>
+                    <button id="btn-cancel-save-preset" class="px-3 py-1.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-300 text-xs sm:text-sm transition cursor-pointer">ยกเลิก</button>
+                </div>
+
+                <!-- Pre-Amp & 10-Band Faders Container -->
+                <div id="eq-sliders-area" class="flex items-center gap-3 overflow-x-auto pb-2 pt-1 select-none transition-opacity duration-300">
+                    <!-- Pre-Amp Fader -->
+                    <div class="flex flex-col items-center shrink-0 pr-3 mr-1 border-r border-zinc-800">
+                        <span id="preamp-db" class="text-[11px] font-mono font-semibold text-violet-400 mb-1.5">0.0 dB</span>
+                        <div class="eq-fader-wrap">
+                            <div class="eq-zero-line"></div>
+                            <input type="range" id="preamp-slider" min="-12" max="12" step="0.5" value="0" class="eq-fader relative z-10">
+                        </div>
+                        <span class="text-[11px] font-bold text-violet-300 mt-1.5">PRE-AMP</span>
+                    </div>
+
+                    <!-- 10-Band EQ Faders (Generated by JS) -->
+                    <div id="eq-bands-container" class="flex items-center justify-between flex-1 gap-1 sm:gap-2 min-w-[540px]"></div>
+                </div>
+
+                <div class="sm:hidden text-center text-[11px] text-zinc-500">
+                    ← ปัดซ้าย-ขวา เพื่อปรับย่านความถี่ให้ครบทั้ง 10 แบนด์ →
+                </div>
+            </section>
+
+            <!-- ========================================================= -->
+            <!-- VOCAL REMOVER & INSTRUMENT CUTTER (STEM DSP SECTION)      -->
+            <!-- ========================================================= -->
+            <section class="bg-studio-card/80 border border-studio-border rounded-2xl p-4 sm:p-5 flex flex-col gap-4">
+                
+                <!-- Header -->
+                <div class="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-studio-border">
+                    <div class="flex items-center gap-2.5">
+                        <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-rose-500/20 to-violet-500/20 border border-rose-500/30 flex items-center justify-center">
+                            <svg class="w-4 h-4 text-rose-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11a7 7 0 01-7 7m0 0a7 7 0 01-7-7m7 7v4m0 0H8m4 0h4m-4-8a3 3 0 01-3-3V5a3 3 0 116 0v6a3 3 0 01-3 3z"></path>
+                            </svg>
+                        </div>
+                        <div>
+                            <h2 class="text-sm sm:text-base font-bold text-zinc-100">ตัดเสียงนักร้อง &amp; เครื่องดนตรี (Karaoke / Stem DSP)</h2>
+                            <p class="text-[11px] text-zinc-400">ตัดเสียงร้องออกเหลือแต่ดนตรี (Mid-Side) และลดย่านเสียง เบส / กลอง / กีตาร์ แบบเรียลไทม์</p>
+                        </div>
+                    </div>
+
+                    <button id="btn-stem-reset" class="px-3 py-1.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 text-zinc-300 text-xs font-medium transition active:scale-95 cursor-pointer">
+                        รีเซ็ตตัวตัดเสียงทั้งหมด
+                    </button>
+                </div>
+
+                <!-- Vocal Remover (Karaoke Mode 0% - 100%) -->
+                <div class="p-4 rounded-xl bg-zinc-900/80 border border-zinc-800/90 flex flex-col gap-3">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <div class="flex items-center gap-2">
+                            <span class="text-xs sm:text-sm font-semibold text-rose-300">โหมดตัดเสียงนักร้อง (Vocal Remover)</span>
+                            <span id="vocal-cut-badge" class="px-2 py-0.5 rounded-full text-[11px] font-mono font-semibold bg-zinc-800 text-zinc-400 border border-zinc-700">0% (ปกติ)</span>
+                        </div>
+                        <span class="text-[11px] text-zinc-500">ใช้ระบบหักล้างเฟสกลาง (Mid-Side) โดยยังคงเสียงเบสไว้</span>
+                    </div>
+
+                    <!-- Smooth Slider 0 - 100% -->
+                    <div class="flex items-center gap-3">
+                        <span class="text-[11px] font-mono text-zinc-500">0%</span>
+                        <input type="range" id="vocal-cut-slider" min="0" max="100" step="1" value="0" class="studio-slider flex-1">
+                        <span class="text-[11px] font-mono text-rose-400 font-semibold">100%</span>
+                    </div>
+
+                    <!-- Quick Step Buttons: 0%, 25%, 50%, 75%, 100% -->
+                    <div class="grid grid-cols-5 gap-1.5 sm:gap-2">
+                        <button data-vocal="0" class="vocal-step-btn py-2 px-1 rounded-xl text-xs font-medium transition cursor-pointer bg-rose-500/20 border border-rose-500/50 text-rose-200">
+                            0% <span class="hidden sm:inline">(ปกติ)</span>
+                        </button>
+                        <button data-vocal="25" class="vocal-step-btn py-2 px-1 rounded-xl text-xs font-medium transition cursor-pointer bg-zinc-950 border border-zinc-800 text-zinc-400 hover:text-zinc-200 hover:border-zinc-700">
+                            25%
+                        </button>
+                        <button data-vocal="50" class="vocal-step-btn py-2 px-1 rounded-xl text-xs font-medium transition cursor-pointer bg-zinc-950 border border-zinc-800 text-zinc-400 hover:text-zinc-200 hover:border-zinc-700">
+                            50%
+                        </button>
+                        <button data-vocal="75" class="vocal-step-btn py-2 px-1 rounded-xl text-xs font-medium transition cursor-pointer bg-zinc-950 border border-zinc-800 text-zinc-400 hover:text-zinc-200 hover:border-zinc-700">
+                            75%
+                        </button>
+                        <button data-vocal="100" class="vocal-step-btn py-2 px-1 rounded-xl text-xs font-medium transition cursor-pointer bg-zinc-950 border border-zinc-800 text-zinc-400 hover:text-zinc-200 hover:border-zinc-700">
+                            100% <span class="hidden sm:inline">(คาราโอเกะ)</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Instrument Cutters Grid: Bass, Drums, Guitar -->
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+                    
+                    <!-- Bass Cutter -->
+                    <div id="card-cut-bass" class="p-3.5 rounded-xl bg-zinc-900/70 border border-zinc-800 flex flex-col gap-2.5 transition-all">
+                        <div class="flex items-center justify-between gap-2">
+                            <div class="flex items-center gap-2">
+                                <span class="w-2.5 h-2.5 rounded-full bg-cyan-400"></span>
+                                <span class="text-xs sm:text-sm font-semibold text-zinc-100">ตัดเสียงเบส (Bass)</span>
+                            </div>
+                            <button id="btn-toggle-bass" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-zinc-800 text-zinc-400 border border-zinc-700 hover:border-cyan-500/50 transition cursor-pointer">
+                                ปิด
+                            </button>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <input type="range" id="slider-cut-bass" min="0" max="100" step="5" value="0" class="studio-slider flex-1">
+                            <span id="val-cut-bass" class="text-xs font-mono text-cyan-400 w-9 text-right">0%</span>
+                        </div>
+                        <p class="text-[11px] text-zinc-500">ลดย่านความถี่ต่ำ Sub-Bass &amp; เบสกีตาร์ (30–200 Hz)</p>
+                    </div>
+
+                    <!-- Drums Cutter -->
+                    <div id="card-cut-drums" class="p-3.5 rounded-xl bg-zinc-900/70 border border-zinc-800 flex flex-col gap-2.5 transition-all">
+                        <div class="flex items-center justify-between gap-2">
+                            <div class="flex items-center gap-2">
+                                <span class="w-2.5 h-2.5 rounded-full bg-amber-400"></span>
+                                <span class="text-xs sm:text-sm font-semibold text-zinc-100">ตัดเสียงกลอง (Drums)</span>
+                            </div>
+                            <button id="btn-toggle-drums" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-zinc-800 text-zinc-400 border border-zinc-700 hover:border-amber-500/50 transition cursor-pointer">
+                                ปิด
+                            </button>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <input type="range" id="slider-cut-drums" min="0" max="100" step="5" value="0" class="studio-slider flex-1">
+                            <span id="val-cut-drums" class="text-xs font-mono text-amber-400 w-9 text-right">0%</span>
+                        </div>
+                        <p class="text-[11px] text-zinc-500">ลดย่านกระเดื่อง Kick, สแนร์ และฉาบ Hi-Hat</p>
+                    </div>
+
+                    <!-- Guitar Cutter -->
+                    <div id="card-cut-guitar" class="p-3.5 rounded-xl bg-zinc-900/70 border border-zinc-800 flex flex-col gap-2.5 transition-all">
+                        <div class="flex items-center justify-between gap-2">
+                            <div class="flex items-center gap-2">
+                                <span class="w-2.5 h-2.5 rounded-full bg-violet-400"></span>
+                                <span class="text-xs sm:text-sm font-semibold text-zinc-100">ตัดเสียงกีตาร์ (Guitar)</span>
+                            </div>
+                            <button id="btn-toggle-guitar" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-zinc-800 text-zinc-400 border border-zinc-700 hover:border-violet-500/50 transition cursor-pointer">
+                                ปิด
+                            </button>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <input type="range" id="slider-cut-guitar" min="0" max="100" step="5" value="0" class="studio-slider flex-1">
+                            <span id="val-cut-guitar" class="text-xs font-mono text-violet-400 w-9 text-right">0%</span>
+                        </div>
+                        <p class="text-[11px] text-zinc-500">ลดย่านเสียงกลางและฮาร์มอนิกกีตาร์ (400 Hz–3.5 kHz)</p>
+                    </div>
+
+                </div>
+            </section>
+        </div>
+    </main>
+
+    <!-- ========================================================= -->
+    <!-- MINI FLOATING TAB (MINIMIZED MODE)                        -->
+    <!-- ========================================================= -->
+    <div id="mini-floating-tab" class="mini-tab-hidden fixed bottom-[max(1rem,env(safe-area-inset-bottom))] right-4 z-40 w-[calc(100%-2rem)] sm:w-80 bg-studio-card/95 backdrop-blur-xl border border-cyan-500/40 rounded-2xl shadow-2xl glow-cyan p-3 transition-all duration-300 select-none touch-none">
+        
+        <!-- Drag Handle & Top Row -->
+        <div id="mini-drag-handle" class="flex items-center justify-between gap-2 mb-2 cursor-grab active:cursor-grabbing">
+            <div class="flex items-center gap-2 min-w-0">
+                <canvas id="mini-visualizer" class="w-12 h-6 rounded bg-zinc-950 border border-zinc-800 shrink-0"></canvas>
+                <div class="min-w-0">
+                    <p id="mini-track-name" class="text-xs font-semibold text-zinc-100 truncate">StudioEQ Pro</p>
+                    <p id="mini-preset-badge" class="text-[10px] text-cyan-400 truncate">พรีเซ็ต: Flat (ปกติ)</p>
+                </div>
+            </div>
+
+            <button id="btn-expand" class="p-1.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-cyan-300 border border-zinc-700 transition active:scale-95 cursor-pointer shrink-0" title="ขยายกลับเป็นหน้าจอเต็ม">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4"></path>
+                </svg>
+            </button>
+        </div>
+
+        <!-- Mini Controls Row -->
+        <div class="flex flex-col gap-2 pt-2 border-t border-zinc-800/80">
+            <div class="flex items-center justify-between gap-2">
+                <button id="mini-btn-play" class="flex-1 py-1.5 px-3 rounded-xl bg-gradient-to-r from-cyan-500 to-violet-600 hover:from-cyan-400 hover:to-violet-500 text-white text-xs font-semibold flex items-center justify-center gap-1.5 transition active:scale-95 cursor-pointer">
+                    <svg id="mini-icon-play" class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+                    <svg id="mini-icon-pause" class="w-3.5 h-3.5 hidden" fill="currentColor" viewBox="0 0 24 24"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg>
+                    <span id="mini-text-play">เล่น</span>
+                </button>
+
+                <button id="mini-btn-eq" class="py-1.5 px-3 rounded-xl bg-cyan-500/20 border border-cyan-500/40 text-cyan-300 text-xs font-semibold transition active:scale-95 cursor-pointer">
+                    EQ: เปิด
+                </button>
+
+                <button id="mini-btn-vocal" class="py-1.5 px-2.5 rounded-xl bg-zinc-800 border border-zinc-700 text-zinc-300 text-xs font-semibold transition active:scale-95 cursor-pointer" title="สลับโหมดตัดเสียงนักร้อง (0% / 50% / 100%)">
+                    ร้อง: ปกติ
+                </button>
+            </div>
+
+            <!-- Mini Volume Slider -->
+            <div class="flex items-center gap-2 px-1">
+                <svg class="w-3.5 h-3.5 text-cyan-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.536 8.464a5 5 0 010 7.072M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z"></path>
+                </svg>
+                <input type="range" id="mini-volume-slider" min="0" max="1.5" step="0.01" value="1" class="studio-slider flex-1">
+                <span id="mini-volume-val" class="text-[10px] font-mono text-zinc-400 w-8 text-right">100%</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- JAVASCRIPT: WEB AUDIO ENGINE, EQ, VISUALIZER & UI LOGIC   -->
+    <!-- ========================================================= -->
+    <script>
+        /**
+         * StudioEQ Pro - Core Application Logic
+         * Uses Web Audio API (BiquadFilterNode, AnalyserNode, GainNode, MediaStreamAudioSourceNode)
+         */
+
+        // --- 1. Configuration & Presets ---
+        const EQ_BANDS = [
+            { freq: 32, label: '32Hz', type: 'lowshelf' },
+            { freq: 64, label: '64Hz', type: 'peaking' },
+            { freq: 125, label: '125Hz', type: 'peaking' },
+            { freq: 250, label: '250Hz', type: 'peaking' },
+            { freq: 500, label: '500Hz', type: 'peaking' },
+            { freq: 1000, label: '1kHz', type: 'peaking' },
+            { freq: 2000, label: '2kHz', type: 'peaking' },
+            { freq: 4000, label: '4kHz', type: 'peaking' },
+            { freq: 8000, label: '8kHz', type: 'peaking' },
+            { freq: 16000, label: '16kHz', type: 'highshelf' }
+        ];
+
+        const BUILTIN_PRESETS = {
+            'Flat (ปกติ)':            [0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+            'Bass Boost (เบสหนัก)':   [6, 5.5, 4, 2, 0, 0, 0, 0, 1, 1.5],
+            'Vocal (เน้นเสียงร้อง)':  [-2, -1.5, -1, 1, 3.5, 4.5, 3.5, 2, 0.5, -1],
+            'Rock (ร็อก)':            [4.5, 3.5, 1.5, -1, -2, -0.5, 2, 3.5, 4.5, 4],
+            'Pop (ป๊อป)':             [-1, 1.5, 3, 3.5, 1.5, 0, -1, 1.5, 2.5, 3],
+            'Electronic (EDM)':       [5.5, 4.5, 2, 0, -2, 1, 2.5, 4, 5, 4.5],
+            'Jazz (แจ๊ส)':            [3, 2, 1, 2, -1.5, -1.5, 0, 1.5, 2.5, 3.5],
+            'Acoustic (อะคูสติก)':    [2.5, 2, 1, 0.5, 1.5, 1, 2, 3, 2.5, 2]
+        };
+
+        const STORAGE_KEY = 'studioeq_custom_presets_v1';
+
+        // --- 2. Application State ---
+        const state = {
+            activeSource: 'local', // 'local' | 'capture' | 'demo'
+            isInitialized: false,
+            isPlaying: false,
+            eqEnabled: true,
+            preampDb: 0,
+            bandGains: new Array(10).fill(0),
+            currentPreset: 'Flat (ปกติ)',
+            customPresets: {},
+
+            // Web Audio Nodes
+            audioCtx: null,
+            preampNode: null,
+            filterNodes: [],
+            stemNodes: null,
+            vocalNodes: null,
+            masterGainNode: null,
+            analyserNode: null,
+            mediaSourceNode: null,
+
+            // Vocal & Instrument Cut State (0 - 100%)
+            vocalCut: 0,
+            instrumentCut: {
+                bass: 0,
+                drums: 0,
+                guitar: 0
+            },
+
+            // Local Playlist
+            playlist: [],
+            currentTrackIndex: -1,
+
+            // Capture Stream
+            captureStream: null,
+            captureSourceNode: null,
+            showCapturePreview: false,
+
+            // Live Mic / Audio Interface Input Stream (Mobile / iPad friendly)
+            micStream: null,
+            micSourceNode: null,
+
+            // Demo Synth
+            demoStyle: 'edm',
+            demoInterval: null,
+            demoStep: 0,
+            demoPlaying: false,
+
+            // UI Window Mode
+            isMinimized: false
+        };
+
+        // --- 3. DOM Elements ---
+        const els = {
+            toastContainer: document.getElementById('toast-container'),
+            mainWindow: document.getElementById('main-window'),
+            miniTab: document.getElementById('mini-floating-tab'),
+            miniDragHandle: document.getElementById('mini-drag-handle'),
+            btnMinimize: document.getElementById('btn-minimize'),
+            btnExpand: document.getElementById('btn-expand'),
+
+            // Status
+            statusDot: document.getElementById('status-dot'),
+            statusText: document.getElementById('status-text'),
+            nowPlayingTitle: document.getElementById('now-playing-title'),
+
+            // Source Tabs & Panels
+            sourceTabs: document.querySelectorAll('.source-tab'),
+            panelLocal: document.getElementById('panel-local'),
+            panelCapture: document.getElementById('panel-capture'),
+            panelDemo: document.getElementById('panel-demo'),
+
+            // Transport & Volume
+            seekContainer: document.getElementById('seek-container'),
+            seekSlider: document.getElementById('seek-slider'),
+            timeCurrent: document.getElementById('time-current'),
+            timeDuration: document.getElementById('time-duration'),
+            btnPrev: document.getElementById('btn-prev'),
+            btnNext: document.getElementById('btn-next'),
+            btnPlayPause: document.getElementById('btn-play-pause'),
+            iconPlay: document.getElementById('icon-play'),
+            iconPause: document.getElementById('icon-pause'),
+            textPlayPause: document.getElementById('text-play-pause'),
+            volumeSlider: document.getElementById('volume-slider'),
+            volumeVal: document.getElementById('volume-val'),
+
+            // Local Files
+            audioEl: document.getElementById('media-element'),
+            capturePreviewVideo: document.getElementById('capture-preview-video'),
+            dropzone: document.getElementById('dropzone'),
+            fileInput: document.getElementById('file-input'),
+            playlistCount: document.getElementById('playlist-count'),
+            playlistItems: document.getElementById('playlist-items'),
+            btnClearPlaylist: document.getElementById('btn-clear-playlist'),
+
+            // Capture
+            captureUnsupportedMsg: document.getElementById('capture-unsupported-msg'),
+            captureDesktopGuide: document.getElementById('capture-desktop-guide'),
+            captureEchoWarning: document.getElementById('capture-echo-warning'),
+            captureEchoWarningText: document.getElementById('capture-echo-warning-text'),
+            captureEchoTip: document.getElementById('capture-echo-tip'),
+            captureBadge: document.getElementById('capture-badge'),
+            btnStartCapture: document.getElementById('btn-start-capture'),
+            btnTogglePreview: document.getElementById('btn-toggle-preview'),
+            btnStopCapture: document.getElementById('btn-stop-capture'),
+            btnStartMic: document.getElementById('btn-start-mic'),
+            btnStopMic: document.getElementById('btn-stop-mic'),
+            btnJumpLocal: document.getElementById('btn-jump-local'),
+
+            // Demo
+            beatStyleBtns: document.querySelectorAll('.beat-style-btn'),
+            btnToggleDemo: document.getElementById('btn-toggle-demo'),
+            textToggleDemo: document.getElementById('text-toggle-demo'),
+
+            // EQ Controls
+            btnEqBypass: document.getElementById('btn-eq-bypass'),
+            eqBypassDot: document.getElementById('eq-bypass-dot'),
+            eqBypassText: document.getElementById('eq-bypass-text'),
+            presetSelect: document.getElementById('preset-select'),
+            btnOpenSavePreset: document.getElementById('btn-open-save-preset'),
+            btnDeletePreset: document.getElementById('btn-delete-preset'),
+            btnEqReset: document.getElementById('btn-eq-reset'),
+            savePresetBar: document.getElementById('save-preset-bar'),
+            customPresetName: document.getElementById('custom-preset-name'),
+            btnConfirmSavePreset: document.getElementById('btn-confirm-save-preset'),
+            btnCancelSavePreset: document.getElementById('btn-cancel-save-preset'),
+            eqSlidersArea: document.getElementById('eq-sliders-area'),
+            preampSlider: document.getElementById('preamp-slider'),
+            preampDb: document.getElementById('preamp-db'),
+            eqBandsContainer: document.getElementById('eq-bands-container'),
+
+            // Mini Tab
+            miniTrackName: document.getElementById('mini-track-name'),
+            miniPresetBadge: document.getElementById('mini-preset-badge'),
+            miniBtnPlay: document.getElementById('mini-btn-play'),
+            miniIconPlay: document.getElementById('mini-icon-play'),
+            miniIconPause: document.getElementById('mini-icon-pause'),
+            miniTextPlay: document.getElementById('mini-text-play'),
+            miniBtnEq: document.getElementById('mini-btn-eq'),
+            miniBtnVocal: document.getElementById('mini-btn-vocal'),
+            miniVolumeSlider: document.getElementById('mini-volume-slider'),
+            miniVolumeVal: document.getElementById('mini-volume-val'),
+
+            // Vocal & Instrument Cutter Controls
+            btnStemReset: document.getElementById('btn-stem-reset'),
+            vocalCutSlider: document.getElementById('vocal-cut-slider'),
+            vocalCutBadge: document.getElementById('vocal-cut-badge'),
+            vocalStepBtns: document.querySelectorAll('.vocal-step-btn'),
+
+            cardCutBass: document.getElementById('card-cut-bass'),
+            btnToggleBass: document.getElementById('btn-toggle-bass'),
+            sliderCutBass: document.getElementById('slider-cut-bass'),
+            valCutBass: document.getElementById('val-cut-bass'),
+
+            cardCutDrums: document.getElementById('card-cut-drums'),
+            btnToggleDrums: document.getElementById('btn-toggle-drums'),
+            sliderCutDrums: document.getElementById('slider-cut-drums'),
+            valCutDrums: document.getElementById('val-cut-drums'),
+
+            cardCutGuitar: document.getElementById('card-cut-guitar'),
+            btnToggleGuitar: document.getElementById('btn-toggle-guitar'),
+            sliderCutGuitar: document.getElementById('slider-cut-guitar'),
+            valCutGuitar: document.getElementById('val-cut-guitar'),
+
+            // Canvases
+            mainCanvas: document.getElementById('main-visualizer'),
+            miniCanvas: document.getElementById('mini-visualizer')
+        };
+
+        // --- 4. Toast Notification Helper ---
+        function showToast(message, type = 'info') {
+            const toast = document.createElement('div');
+            const colors = {
+                info: 'bg-zinc-900/95 border-cyan-500/50 text-cyan-200',
+                success: 'bg-zinc-900/95 border-emerald-500/50 text-emerald-200',
+                error: 'bg-zinc-900/95 border-rose-500/50 text-rose-200'
+            };
+            toast.className = `px-4 py-2.5 rounded-xl border text-xs sm:text-sm font-medium shadow-xl backdrop-blur-md transition-all duration-300 opacity-0 -translate-y-2 text-center ${colors[type] || colors.info}`;
+            toast.textContent = message;
+            els.toastContainer.appendChild(toast);
+
+            requestAnimationFrame(() => {
+                toast.classList.remove('opacity-0', '-translate-y-2');
+            });
+
+            setTimeout(() => {
+                toast.classList.add('opacity-0', '-translate-y-2');
+                setTimeout(() => toast.remove(), 300);
+            }, 3200);
+        }
+
+        // --- 5. Web Audio Engine Initialization ---
+        function initAudioContext() {
+            try {
+                if (!state.audioCtx) {
+                    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                    state.audioCtx = new AudioCtx();
+
+                    // Pre-Amp Gain Node
+                    state.preampNode = state.audioCtx.createGain();
+                    state.preampNode.gain.value = dbToGain(state.eqEnabled ? state.preampDb : 0);
+
+                    // 10-Band BiquadFilterNodes (lowshelf at 32Hz, peaking middle, highshelf at 16kHz)
+                    state.filterNodes = EQ_BANDS.map((band, index) => {
+                        const filter = state.audioCtx.createBiquadFilter();
+                        filter.type = band.type;
+                        filter.frequency.value = band.freq;
+                        if (band.type === 'peaking') filter.Q.value = 1.41;
+                        filter.gain.value = state.eqEnabled ? state.bandGains[index] : 0;
+                        return filter;
+                    });
+
+                    // Master Volume Gain Node
+                    state.masterGainNode = state.audioCtx.createGain();
+                    state.masterGainNode.gain.value = parseFloat(els.volumeSlider.value);
+
+                    // Analyser Node for Visualizer
+                    state.analyserNode = state.audioCtx.createAnalyser();
+                    state.analyserNode.fftSize = 256;
+                    state.analyserNode.smoothingTimeConstant = 0.82;
+
+                    // --- Instrument Cutter Filter Chain (Bass, Drums, Guitar) ---
+                    const bassLowShelf = state.audioCtx.createBiquadFilter();
+                    bassLowShelf.type = 'lowshelf';
+                    bassLowShelf.frequency.value = 170;
+                    bassLowShelf.gain.value = 0;
+
+                    const bassSubNotch = state.audioCtx.createBiquadFilter();
+                    bassSubNotch.type = 'peaking';
+                    bassSubNotch.frequency.value = 75;
+                    bassSubNotch.Q.value = 0.9;
+                    bassSubNotch.gain.value = 0;
+
+                    const drumsKickNotch = state.audioCtx.createBiquadFilter();
+                    drumsKickNotch.type = 'peaking';
+                    drumsKickNotch.frequency.value = 60;
+                    drumsKickNotch.Q.value = 1.6;
+                    drumsKickNotch.gain.value = 0;
+
+                    const drumsSnareNotch = state.audioCtx.createBiquadFilter();
+                    drumsSnareNotch.type = 'peaking';
+                    drumsSnareNotch.frequency.value = 210;
+                    drumsSnareNotch.Q.value = 1.8;
+                    drumsSnareNotch.gain.value = 0;
+
+                    const drumsHatShelf = state.audioCtx.createBiquadFilter();
+                    drumsHatShelf.type = 'highshelf';
+                    drumsHatShelf.frequency.value = 6500;
+                    drumsHatShelf.gain.value = 0;
+
+                    const guitarLowMid = state.audioCtx.createBiquadFilter();
+                    guitarLowMid.type = 'peaking';
+                    guitarLowMid.frequency.value = 450;
+                    guitarLowMid.Q.value = 1.1;
+                    guitarLowMid.gain.value = 0;
+
+                    const guitarMid = state.audioCtx.createBiquadFilter();
+                    guitarMid.type = 'peaking';
+                    guitarMid.frequency.value = 1250;
+                    guitarMid.Q.value = 1.1;
+                    guitarMid.gain.value = 0;
+
+                    const guitarPresence = state.audioCtx.createBiquadFilter();
+                    guitarPresence.type = 'peaking';
+                    guitarPresence.frequency.value = 2800;
+                    guitarPresence.Q.value = 1.2;
+                    guitarPresence.gain.value = 0;
+
+                    state.stemNodes = {
+                        bassLowShelf, bassSubNotch,
+                        drumsKickNotch, drumsSnareNotch, drumsHatShelf,
+                        guitarLowMid, guitarMid, guitarPresence
+                    };
+
+                    const stemChain = [
+                        bassLowShelf, bassSubNotch,
+                        drumsKickNotch, drumsSnareNotch, drumsHatShelf,
+                        guitarLowMid, guitarMid, guitarPresence
+                    ];
+
+                    // --- Vocal Remover Mid-Side Matrix (Preserves Bass < 180Hz) ---
+                    const splitter = state.audioCtx.createChannelSplitter(2);
+                    const merger = state.audioCtx.createChannelMerger(2);
+
+                    const midSum = state.audioCtx.createGain();
+                    midSum.gain.value = 0.5;
+                    splitter.connect(midSum, 0);
+                    splitter.connect(midSum, 1);
+
+                    const sideL = state.audioCtx.createGain();
+                    sideL.gain.value = 0.5;
+                    const sideR = state.audioCtx.createGain();
+                    sideR.gain.value = -0.5;
+                    const sideSum = state.audioCtx.createGain();
+                    sideSum.gain.value = 1.0;
+                    splitter.connect(sideL, 0);
+                    splitter.connect(sideR, 1);
+                    sideL.connect(sideSum);
+                    sideR.connect(sideSum);
+
+                    const midDryGain = state.audioCtx.createGain();
+                    midDryGain.gain.value = 1.0;
+
+                    const midLowpass = state.audioCtx.createBiquadFilter();
+                    midLowpass.type = 'lowpass';
+                    midLowpass.frequency.value = 180;
+                    midLowpass.Q.value = 0.707;
+
+                    const midLowGain = state.audioCtx.createGain();
+                    midLowGain.gain.value = 0.0;
+
+                    midSum.connect(midDryGain);
+                    midSum.connect(midLowpass);
+                    midLowpass.connect(midLowGain);
+
+                    const sideInvert = state.audioCtx.createGain();
+                    sideInvert.gain.value = -1.0;
+                    sideSum.connect(sideInvert);
+
+                    // Left = Mid + Side, Right = Mid - Side
+                    midDryGain.connect(merger, 0, 0);
+                    midLowGain.connect(merger, 0, 0);
+                    sideSum.connect(merger, 0, 0);
+
+                    midDryGain.connect(merger, 0, 1);
+                    midLowGain.connect(merger, 0, 1);
+                    sideInvert.connect(merger, 0, 1);
+
+                    state.vocalNodes = { midDryGain, midLowGain, sideSum };
+
+                    // Connect Audio Graph: PreAmp -> 10-Band EQ -> Instrument Filters -> Vocal Mid-Side -> MasterGain -> Analyser -> Destination
+                    let prevNode = state.preampNode;
+                    state.filterNodes.forEach(filter => {
+                        prevNode.connect(filter);
+                        prevNode = filter;
+                    });
+                    stemChain.forEach(filter => {
+                        prevNode.connect(filter);
+                        prevNode = filter;
+                    });
+                    prevNode.connect(splitter);
+                    merger.connect(state.masterGainNode);
+                    state.masterGainNode.connect(state.analyserNode);
+                    state.analyserNode.connect(state.audioCtx.destination);
+
+                    // Connect Local Media Element once
+                    if (!state.mediaSourceNode) {
+                        state.mediaSourceNode = state.audioCtx.createMediaElementSource(els.audioEl);
+                        state.mediaSourceNode.connect(state.preampNode);
+                    }
+
+                    state.isInitialized = true;
+
+                    // Apply any vocal/instrument cut settings chosen before audio started
+                    applyVocalCutDSP();
+                    applyInstrumentCutDSP('bass');
+                    applyInstrumentCutDSP('drums');
+                    applyInstrumentCutDSP('guitar');
+                }
+
+                if (state.audioCtx.state === 'suspended') {
+                    state.audioCtx.resume();
+                }
+            } catch (err) {
+                console.error('AudioContext init error:', err);
+                showToast('ไม่สามารถเริ่มต้นระบบเสียงได้: ' + err.message, 'error');
+            }
+        }
+
+        function dbToGain(db) {
+            return Math.pow(10, db / 20);
+        }
+
+        // --- 6. Build 10-Band EQ UI ---
+        function buildEqUI() {
+            els.eqBandsContainer.innerHTML = '';
+            EQ_BANDS.forEach((band, index) => {
+                const col = document.createElement('div');
+                col.className = 'flex flex-col items-center flex-1';
+                col.innerHTML = `
+                    <span id="eq-val-${index}" class="text-[11px] font-mono text-cyan-400 mb-1.5">0.0</span>
+                    <div class="eq-fader-wrap">
+                        <div class="eq-zero-line"></div>
+                        <input type="range" id="eq-slider-${index}" data-band="${index}" min="-12" max="12" step="0.5" value="0" class="eq-fader relative z-10">
+                    </div>
+                    <span class="text-[11px] font-medium text-zinc-400 mt-1.5">${band.label}</span>
+                `;
+                els.eqBandsContainer.appendChild(col);
+
+                const slider = col.querySelector(`#eq-slider-${index}`);
+                slider.addEventListener('input', (e) => {
+                    const val = parseFloat(e.target.value);
+                    setBandGain(index, val);
+                    markCustomModified();
+                });
+
+                // Double-click to reset single band to 0 dB
+                slider.addEventListener('dblclick', () => {
+                    slider.value = 0;
+                    setBandGain(index, 0);
+                    markCustomModified();
+                });
+            });
+        }
+
+        function setBandGain(index, dbVal) {
+            state.bandGains[index] = dbVal;
+            const label = document.getElementById(`eq-val-${index}`);
+            if (label) {
+                label.textContent = (dbVal > 0 ? '+' : '') + dbVal.toFixed(1);
+                label.className = `text-[11px] font-mono mb-1.5 ${dbVal > 0 ? 'text-cyan-300' : dbVal < 0 ? 'text-violet-400' : 'text-zinc-400'}`;
+            }
+            if (state.isInitialized && state.filterNodes[index]) {
+                const targetGain = state.eqEnabled ? dbVal : 0;
+                state.filterNodes[index].gain.setTargetAtTime(targetGain, state.audioCtx.currentTime, 0.02);
+            }
+        }
+
+        function setPreamp(dbVal) {
+            state.preampDb = dbVal;
+            els.preampSlider.value = dbVal;
+            els.preampDb.textContent = `${dbVal > 0 ? '+' : ''}${dbVal.toFixed(1)} dB`;
+            if (state.isInitialized && state.preampNode) {
+                const targetGain = dbToGain(state.eqEnabled ? dbVal : 0);
+                state.preampNode.gain.setTargetAtTime(targetGain, state.audioCtx.currentTime, 0.02);
+            }
+        }
+
+        function toggleEqBypass() {
+            state.eqEnabled = !state.eqEnabled;
+            updateEqBypassUI();
+
+            if (state.isInitialized) {
+                const now = state.audioCtx.currentTime;
+                state.preampNode.gain.setTargetAtTime(dbToGain(state.eqEnabled ? state.preampDb : 0), now, 0.02);
+                state.filterNodes.forEach((filter, idx) => {
+                    filter.gain.setTargetAtTime(state.eqEnabled ? state.bandGains[idx] : 0, now, 0.02);
+                });
+            }
+        }
+
+        function updateEqBypassUI() {
+            if (state.eqEnabled) {
+                els.btnEqBypass.className = 'flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-semibold transition-all cursor-pointer bg-cyan-500/20 text-cyan-300 border border-cyan-500/50 glow-cyan';
+                els.eqBypassDot.className = 'w-2 h-2 rounded-full bg-cyan-400';
+                els.eqBypassText.textContent = 'เปิด EQ';
+                els.eqSlidersArea.classList.remove('opacity-40');
+
+                els.miniBtnEq.className = 'py-1.5 px-3 rounded-xl bg-cyan-500/20 border border-cyan-500/40 text-cyan-300 text-xs font-semibold transition active:scale-95 cursor-pointer';
+                els.miniBtnEq.textContent = 'EQ: เปิด';
+            } else {
+                els.btnEqBypass.className = 'flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-semibold transition-all cursor-pointer bg-zinc-800 text-zinc-400 border border-zinc-700';
+                els.eqBypassDot.className = 'w-2 h-2 rounded-full bg-zinc-500';
+                els.eqBypassText.textContent = 'ปิด EQ (Bypass)';
+                els.eqSlidersArea.classList.add('opacity-40');
+
+                els.miniBtnEq.className = 'py-1.5 px-3 rounded-xl bg-zinc-800 border border-zinc-700 text-zinc-400 text-xs font-semibold transition active:scale-95 cursor-pointer';
+                els.miniBtnEq.textContent = 'EQ: ปิด';
+            }
+        }
+
+        // --- 7. Presets Management (Built-in + LocalStorage Custom) ---
+        function loadCustomPresets() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (raw) {
+                    state.customPresets = JSON.parse(raw) || {};
+                }
+            } catch (e) {
+                state.customPresets = {};
+            }
+        }
+
+        function saveCustomPresetsToStorage() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(state.customPresets));
+            } catch (e) {
+                showToast('ไม่สามารถบันทึกพรีเซ็ตลงเบราว์เซอร์ได้', 'error');
+            }
+        }
+
+        function populatePresetDropdown(selectedName = state.currentPreset) {
+            els.presetSelect.innerHTML = '';
+
+            const optGroupBuiltIn = document.createElement('optgroup');
+            optGroupBuiltIn.label = 'พรีเซ็ตมาตรฐาน';
+            Object.keys(BUILTIN_PRESETS).forEach(name => {
+                const opt = document.createElement('option');
+                opt.value = name;
+                opt.textContent = name;
+                optGroupBuiltIn.appendChild(opt);
+            });
+            els.presetSelect.appendChild(optGroupBuiltIn);
+
+            const customKeys = Object.keys(state.customPresets);
+            if (customKeys.length > 0) {
+                const optGroupCustom = document.createElement('optgroup');
+                optGroupCustom.label = 'พรีเซ็ตของคุณ';
+                customKeys.forEach(name => {
+                    const opt = document.createElement('option');
+                    opt.value = `custom:${name}`;
+                    opt.textContent = `★ ${name}`;
+                    optGroupCustom.appendChild(opt);
+                });
+                els.presetSelect.appendChild(optGroupCustom);
+            }
+
+            if (selectedName === '__modified__') {
+                const opt = document.createElement('option');
+                opt.value = '__modified__';
+                opt.textContent = 'ปรับแต่งเอง (ยังไม่บันทึก)';
+                els.presetSelect.appendChild(opt);
+                els.presetSelect.value = '__modified__';
+                els.btnDeletePreset.classList.add('hidden');
+            } else {
+                els.presetSelect.value = selectedName;
+                const isCustom = selectedName.startsWith('custom:');
+                els.btnDeletePreset.classList.toggle('hidden', !isCustom);
+            }
+        }
+
+        function applyPreset(presetKey) {
+            let gains = null;
+            let displayName = presetKey;
+
+            if (presetKey.startsWith('custom:')) {
+                const name = presetKey.replace('custom:', '');
+                gains = state.customPresets[name];
+                displayName = name;
+            } else if (BUILTIN_PRESETS[presetKey]) {
+                gains = BUILTIN_PRESETS[presetKey];
+            }
+
+            if (!gains) return;
+
+            state.currentPreset = presetKey;
+            gains.forEach((db, idx) => {
+                const slider = document.getElementById(`eq-slider-${idx}`);
+                if (slider) slider.value = db;
+                setBandGain(idx, db);
+            });
+
+            els.miniPresetBadge.textContent = `พรีเซ็ต: ${displayName}`;
+            populatePresetDropdown(presetKey);
+        }
+
+        function markCustomModified() {
+            state.currentPreset = '__modified__';
+            els.miniPresetBadge.textContent = 'พรีเซ็ต: ปรับแต่งเอง';
+            populatePresetDropdown('__modified__');
+        }
+
+        // --- 7.5 Vocal Remover & Instrument Cutter DSP Functions ---
+        function setVocalCut(percent) {
+            const pct = Math.max(0, Math.min(100, Math.round(percent)));
+            state.vocalCut = pct;
+            els.vocalCutSlider.value = pct;
+
+            // Update Badge
+            if (pct === 0) {
+                els.vocalCutBadge.textContent = '0% (ปกติ)';
+                els.vocalCutBadge.className = 'px-2 py-0.5 rounded-full text-[11px] font-mono font-semibold bg-zinc-800 text-zinc-400 border border-zinc-700';
+                els.miniBtnVocal.textContent = 'ร้อง: ปกติ';
+                els.miniBtnVocal.className = 'py-1.5 px-2.5 rounded-xl bg-zinc-800 border border-zinc-700 text-zinc-300 text-xs font-semibold transition active:scale-95 cursor-pointer';
+            } else if (pct === 100) {
+                els.vocalCutBadge.textContent = '100% (คาราโอเกะ - ไม่มีเสียงร้อง)';
+                els.vocalCutBadge.className = 'px-2 py-0.5 rounded-full text-[11px] font-mono font-semibold bg-rose-500/20 text-rose-300 border border-rose-500/50';
+                els.miniBtnVocal.textContent = 'ตัดร้อง: 100%';
+                els.miniBtnVocal.className = 'py-1.5 px-2.5 rounded-xl bg-rose-500/20 border border-rose-500/50 text-rose-300 text-xs font-semibold transition active:scale-95 cursor-pointer';
+            } else {
+                els.vocalCutBadge.textContent = `ตัดเสียงร้อง ${pct}%`;
+                els.vocalCutBadge.className = 'px-2 py-0.5 rounded-full text-[11px] font-mono font-semibold bg-rose-500/15 text-rose-300 border border-rose-500/40';
+                els.miniBtnVocal.textContent = `ตัดร้อง: ${pct}%`;
+                els.miniBtnVocal.className = 'py-1.5 px-2.5 rounded-xl bg-rose-500/15 border border-rose-500/40 text-rose-300 text-xs font-semibold transition active:scale-95 cursor-pointer';
+            }
+
+            // Update Step Buttons highlight
+            els.vocalStepBtns.forEach(btn => {
+                const val = parseInt(btn.dataset.vocal, 10);
+                if (val === pct) {
+                    btn.className = 'vocal-step-btn py-2 px-1 rounded-xl text-xs font-medium transition cursor-pointer bg-rose-500/20 border border-rose-500/50 text-rose-200';
+                } else {
+                    btn.className = 'vocal-step-btn py-2 px-1 rounded-xl text-xs font-medium transition cursor-pointer bg-zinc-950 border border-zinc-800 text-zinc-400 hover:text-zinc-200 hover:border-zinc-700';
+                }
+            });
+
+            applyVocalCutDSP();
+        }
+
+        function applyVocalCutDSP() {
+            if (!state.isInitialized || !state.vocalNodes) return;
+            const v = state.vocalCut / 100; // 0.0 to 1.0
+            const now = state.audioCtx.currentTime;
+            state.vocalNodes.midDryGain.gain.setTargetAtTime(1 - v, now, 0.025);
+            state.vocalNodes.midLowGain.gain.setTargetAtTime(v, now, 0.025);
+            // Gentle side loudness compensation when vocals are removed
+            state.vocalNodes.sideSum.gain.setTargetAtTime(1 + v * 0.25, now, 0.025);
+        }
+
+        function setInstrumentCut(type, percent) {
+            const pct = Math.max(0, Math.min(100, Math.round(percent)));
+            state.instrumentCut[type] = pct;
+
+            const uiMap = {
+                bass: {
+                    card: els.cardCutBass,
+                    btn: els.btnToggleBass,
+                    slider: els.sliderCutBass,
+                    val: els.valCutBass,
+                    activeBorder: 'border-cyan-500/50 bg-cyan-500/5',
+                    activeBtn: 'px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-cyan-500/20 text-cyan-300 border border-cyan-500/50 transition cursor-pointer'
+                },
+                drums: {
+                    card: els.cardCutDrums,
+                    btn: els.btnToggleDrums,
+                    slider: els.sliderCutDrums,
+                    val: els.valCutDrums,
+                    activeBorder: 'border-amber-500/50 bg-amber-500/5',
+                    activeBtn: 'px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-amber-500/20 text-amber-300 border border-amber-500/50 transition cursor-pointer'
+                },
+                guitar: {
+                    card: els.cardCutGuitar,
+                    btn: els.btnToggleGuitar,
+                    slider: els.sliderCutGuitar,
+                    val: els.valCutGuitar,
+                    activeBorder: 'border-violet-500/50 bg-violet-500/5',
+                    activeBtn: 'px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-violet-500/20 text-violet-300 border border-violet-500/50 transition cursor-pointer'
+                }
+            };
+
+            const cfg = uiMap[type];
+            if (!cfg) return;
+
+            cfg.slider.value = pct;
+            cfg.val.textContent = `${pct}%`;
+
+            if (pct > 0) {
+                cfg.card.className = `p-3.5 rounded-xl border flex flex-col gap-2.5 transition-all ${cfg.activeBorder}`;
+                cfg.btn.className = cfg.activeBtn;
+                cfg.btn.textContent = 'ตัดเสียงอยู่';
+            } else {
+                cfg.card.className = 'p-3.5 rounded-xl bg-zinc-900/70 border border-zinc-800 flex flex-col gap-2.5 transition-all';
+                cfg.btn.className = 'px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-zinc-800 text-zinc-400 border border-zinc-700 hover:border-zinc-500 transition cursor-pointer';
+                cfg.btn.textContent = 'ปิด';
+            }
+
+            applyInstrumentCutDSP(type);
+        }
+
+        function applyInstrumentCutDSP(type) {
+            if (!state.isInitialized || !state.stemNodes) return;
+            const ratio = state.instrumentCut[type] / 100;
+            const now = state.audioCtx.currentTime;
+
+            if (type === 'bass') {
+                state.stemNodes.bassLowShelf.gain.setTargetAtTime(-26 * ratio, now, 0.025);
+                state.stemNodes.bassSubNotch.gain.setTargetAtTime(-18 * ratio, now, 0.025);
+            } else if (type === 'drums') {
+                state.stemNodes.drumsKickNotch.gain.setTargetAtTime(-20 * ratio, now, 0.025);
+                state.stemNodes.drumsSnareNotch.gain.setTargetAtTime(-16 * ratio, now, 0.025);
+                state.stemNodes.drumsHatShelf.gain.setTargetAtTime(-24 * ratio, now, 0.025);
+            } else if (type === 'guitar') {
+                state.stemNodes.guitarLowMid.gain.setTargetAtTime(-18 * ratio, now, 0.025);
+                state.stemNodes.guitarMid.gain.setTargetAtTime(-22 * ratio, now, 0.025);
+                state.stemNodes.guitarPresence.gain.setTargetAtTime(-18 * ratio, now, 0.025);
+            }
+        }
+
+        // --- 8. Source Switching ---
+        function switchSource(source) {
+            if (state.activeSource === source) return;
+
+            // Stop currently active source cleanly
+            if (state.activeSource === 'local') {
+                els.audioEl.pause();
+                els.audioEl.classList.add('hidden');
+            } else if (state.activeSource === 'capture') {
+                stopTabCapture();
+                stopLiveInput();
+            } else if (state.activeSource === 'demo') {
+                stopDemoBeat();
+            }
+
+            state.activeSource = source;
+            state.isPlaying = false;
+            updatePlaybackUI();
+
+            // Update Source Tab button styles
+            els.sourceTabs.forEach(tab => {
+                const isActive = tab.dataset.source === source;
+                tab.className = isActive
+                    ? 'source-tab min-h-[46px] flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2 py-2.5 px-2 rounded-xl text-xs sm:text-sm font-medium transition-all cursor-pointer bg-gradient-to-r from-cyan-500/20 to-violet-500/20 text-cyan-300 border border-cyan-500/40'
+                    : 'source-tab min-h-[46px] flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2 py-2.5 px-2 rounded-xl text-xs sm:text-sm font-medium transition-all cursor-pointer text-zinc-400 hover:text-zinc-200 hover:bg-zinc-800/60 border border-transparent';
+            });
+
+            // Show/Hide Source Panels
+            els.panelLocal.classList.toggle('hidden', source !== 'local');
+            els.panelLocal.classList.toggle('flex', source === 'local');
+
+            els.panelCapture.classList.toggle('hidden', source !== 'capture');
+            els.panelCapture.classList.toggle('flex', source === 'capture');
+
+            els.panelDemo.classList.toggle('hidden', source !== 'demo');
+            els.panelDemo.classList.toggle('flex', source === 'demo');
+
+            // Seek bar & Prev/Next only relevant for local files
+            els.seekContainer.classList.toggle('hidden', source !== 'local');
+            els.btnPrev.classList.toggle('hidden', source !== 'local');
+            els.btnNext.classList.toggle('hidden', source !== 'local');
+
+            if (source === 'local') {
+                if (state.currentTrackIndex >= 0 && state.playlist[state.currentTrackIndex]) {
+                    const track = state.playlist[state.currentTrackIndex];
+                    els.audioEl.classList.toggle('hidden', !track.isVideo);
+                    updateNowPlaying(track.name);
+                } else {
+                    updateNowPlaying('ยังไม่ได้เลือกแหล่งเสียง');
+                }
+            } else if (source === 'capture') {
+                checkCaptureSupport();
+                updateNowPlaying('โหมดดึงเสียงจากแท็บ/คอมฯ');
+            } else if (source === 'demo') {
+                updateNowPlaying('โหมดบีททดสอบในตัว');
+            }
+        }
+
+        function updateNowPlaying(title) {
+            els.nowPlayingTitle.textContent = title;
+            els.miniTrackName.textContent = title;
+            updateMediaSession(title);
+        }
+
+        function updateMediaSession(title) {
+            if (!('mediaSession' in navigator)) return;
+            try {
+                navigator.mediaSession.metadata = new MediaMetadata({
+                    title: title || 'StudioEQ Pro',
+                    artist: 'StudioEQ Pro 10-Band EQ',
+                    album: state.currentPreset.replace('custom:', '')
+                });
+                navigator.mediaSession.setActionHandler('play', () => {
+                    if (!state.isPlaying) toggleMasterPlayPause();
+                });
+                navigator.mediaSession.setActionHandler('pause', () => {
+                    if (state.isPlaying) toggleMasterPlayPause();
+                });
+                navigator.mediaSession.setActionHandler('previoustrack', () => {
+                    if (state.activeSource === 'local' && state.playlist.length > 0) {
+                        const prevIdx = (state.currentTrackIndex - 1 + state.playlist.length) % state.playlist.length;
+                        loadTrack(prevIdx, true);
+                    }
+                });
+                navigator.mediaSession.setActionHandler('nexttrack', () => {
+                    if (state.activeSource === 'local' && state.playlist.length > 0) {
+                        const nextIdx = (state.currentTrackIndex + 1) % state.playlist.length;
+                        loadTrack(nextIdx, true);
+                    }
+                });
+            } catch (e) {
+                // Ignore if MediaSession actions are partially unsupported
+            }
+        }
+
+        function updatePlaybackUI() {
+            const playing = state.isPlaying;
+            els.iconPlay.classList.toggle('hidden', playing);
+            els.iconPause.classList.toggle('hidden', !playing);
+            els.textPlayPause.textContent = playing ? 'หยุดชั่วคราว' : 'เล่น';
+
+            els.miniIconPlay.classList.toggle('hidden', playing);
+            els.miniIconPause.classList.toggle('hidden', !playing);
+            els.miniTextPlay.textContent = playing ? 'หยุด' : 'เล่น';
+
+            if (playing) {
+                els.statusDot.className = 'w-2 h-2 rounded-full bg-emerald-400 animate-pulse';
+                els.statusText.textContent = 'กำลังประมวลผลเสียง';
+            } else {
+                els.statusDot.className = 'w-2 h-2 rounded-full bg-zinc-500';
+                els.statusText.textContent = 'พร้อมใช้งาน';
+            }
+        }
+
+        // --- 9. Local Files & Playlist ---
+        function handleFiles(files) {
+            const validFiles = Array.from(files).filter(f =>
+                f.type.startsWith('audio/') ||
+                f.type.startsWith('video/') ||
+                /\.(mp3|wav|m4a|ogg|flac|mp4|webm|mov)$/i.test(f.name)
+            );
+            if (validFiles.length === 0) {
+                showToast('กรุณาเลือกไฟล์เสียงหรือวิดีโอที่รองรับ (MP3, WAV, M4A, MP4, MOV)', 'error');
+                return;
+            }
+
+            const wasEmpty = state.playlist.length === 0;
+            validFiles.forEach(file => {
+                const isVideo = file.type.startsWith('video/') || /\.(mp4|webm|mov)$/i.test(file.name);
+                state.playlist.push({
+                    name: file.name.replace(/\.[^/.]+$/, ''),
+                    url: URL.createObjectURL(file),
+                    isVideo
+                });
+            });
+
+            renderPlaylist();
+            showToast(`เพิ่ม ${validFiles.length} ไฟล์ลงในรายการแล้ว`, 'success');
+
+            if (wasEmpty && state.playlist.length > 0) {
+                loadTrack(0, true);
+            }
+        }
+
+        function renderPlaylist() {
+            els.playlistCount.textContent = `รายการเพลง (${state.playlist.length})`;
+            if (state.playlist.length === 0) {
+                els.playlistItems.innerHTML = '<li class="text-zinc-500 text-center py-6">ยังไม่มีไฟล์เพลงในรายการ</li>';
+                return;
+            }
+
+            els.playlistItems.innerHTML = '';
+            state.playlist.forEach((track, idx) => {
+                const isActive = idx === state.currentTrackIndex;
+                const li = document.createElement('li');
+                li.className = `flex items-center justify-between gap-2 px-3 py-2 rounded-xl cursor-pointer transition ${
+                    isActive
+                        ? 'bg-cyan-500/20 border border-cyan-500/40 text-cyan-200 font-medium'
+                        : 'bg-zinc-900/60 hover:bg-zinc-800/80 border border-transparent text-zinc-300'
+                }`;
+                li.innerHTML = `
+                    <div class="flex items-center gap-2 min-w-0">
+                        <span class="text-[10px] font-mono text-zinc-500">${idx + 1}.</span>
+                        <span class="truncate">${track.name}</span>
+                        ${track.isVideo ? '<span class="text-[9px] px-1.5 py-0.5 rounded bg-violet-500/20 text-violet-300 shrink-0">VIDEO</span>' : ''}
+                    </div>
+                `;
+                li.addEventListener('click', () => loadTrack(idx, true));
+                els.playlistItems.appendChild(li);
+            });
+        }
+
+        function loadTrack(index, autoPlay = false) {
+            if (index < 0 || index >= state.playlist.length) return;
+            initAudioContext();
+            state.currentTrackIndex = index;
+            const track = state.playlist[index];
+            els.audioEl.src = track.url;
+            els.audioEl.classList.toggle('hidden', !track.isVideo);
+            updateNowPlaying(track.name);
+            renderPlaylist();
+
+            if (autoPlay) {
+                els.audioEl.play().then(() => {
+                    state.isPlaying = true;
+                    updatePlaybackUI();
+                }).catch(err => {
+                    console.error(err);
+                    showToast('กดปุ่มเล่นเพื่อเริ่มฟังเพลง', 'info');
+                });
+            }
+        }
+
+        function formatTime(sec) {
+            if (!isFinite(sec) || sec < 0) return '0:00';
+            const m = Math.floor(sec / 60);
+            const s = Math.floor(sec % 60);
+            return `${m}:${s < 10 ? '0' : ''}${s}`;
+        }
+
+        // --- 10. Tab / System Audio Capture & Mobile Live Input ---
+        function isMobileOrIPad() {
+            const ua = navigator.userAgent || '';
+            const isIOS = /iPhone|iPad|iPod/i.test(ua);
+            const isIPadOS = navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1;
+            const isAndroid = /Android/i.test(ua);
+            return isIOS || isIPadOS || isAndroid;
+        }
+
+        function checkCaptureSupport() {
+            const mobileDevice = isMobileOrIPad();
+            const hasDisplayMedia = !!(navigator.mediaDevices && navigator.mediaDevices.getDisplayMedia);
+            const supported = hasDisplayMedia && !mobileDevice;
+
+            els.captureUnsupportedMsg.classList.toggle('hidden', supported);
+            els.captureDesktopGuide.classList.toggle('hidden', !supported);
+            els.captureEchoTip.classList.toggle('hidden', !supported);
+            els.btnStartCapture.classList.toggle('hidden', !supported || !!state.captureStream);
+            els.btnJumpLocal.classList.toggle('hidden', supported);
+            return supported;
+        }
+
+        async function startLiveInput() {
+            if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+                showToast('เบราว์เซอร์นี้ไม่รองรับการรับเสียงสด (Microphone / Interface)', 'error');
+                return;
+            }
+
+            stopTabCapture();
+            initAudioContext();
+
+            try {
+                const stream = await navigator.mediaDevices.getUserMedia({
+                    audio: {
+                        echoCancellation: false,
+                        noiseSuppression: false,
+                        autoGainControl: false
+                    }
+                });
+
+                state.micStream = stream;
+                state.micSourceNode = state.audioCtx.createMediaStreamSource(stream);
+                state.micSourceNode.connect(state.preampNode);
+
+                state.isPlaying = true;
+                updatePlaybackUI();
+                updateNowPlaying('กำลังรับเสียงสด (อินเทอร์เฟซ/ไมค์)');
+
+                els.captureBadge.textContent = 'กำลังรับเสียงสด • ผ่าน EQ';
+                els.captureBadge.className = 'text-[10px] px-2.5 py-0.5 rounded-full bg-cyan-500/20 text-cyan-300 border border-cyan-500/40';
+                els.btnStartMic.classList.add('hidden');
+                els.btnStopMic.classList.remove('hidden');
+
+                showToast('เชื่อมต่อเสียงสดสำเร็จ! แนะนำให้ใส่หูฟังเพื่อป้องกันเสียงหอน (Feedback)', 'success');
+            } catch (err) {
+                console.error('Live input error:', err);
+                showToast('ไม่สามารถเข้าถึงไมโครโฟน/อินเทอร์เฟซได้: กรุณาอนุญาตสิทธิ์ในเบราว์เซอร์', 'error');
+            }
+        }
+
+        function stopLiveInput() {
+            if (state.micSourceNode) {
+                state.micSourceNode.disconnect();
+                state.micSourceNode = null;
+            }
+            if (state.micStream) {
+                state.micStream.getTracks().forEach(t => t.stop());
+                state.micStream = null;
+            }
+            state.isPlaying = false;
+            updatePlaybackUI();
+
+            els.btnStartMic.classList.remove('hidden');
+            els.btnStopMic.classList.add('hidden');
+            if (!state.captureStream) {
+                els.captureBadge.textContent = 'ไม่ได้เชื่อมต่อ';
+                els.captureBadge.className = 'text-[10px] px-2.5 py-0.5 rounded-full bg-zinc-800 text-zinc-400';
+                if (state.activeSource === 'capture') {
+                    updateNowPlaying('โหมดดึงเสียงจากแท็บ/สด');
+                }
+            }
+        }
+
+        async function startTabCapture() {
+            if (!checkCaptureSupport()) {
+                showToast('iPhone / iPad และมือถือไม่รองรับการดึงเสียงข้ามแอป แนะนำใช้ปุ่ม "รับเสียงสด" หรือ "เลือกไฟล์/วิดีโอ" แทนครับ', 'info');
+                return;
+            }
+
+            stopLiveInput();
+            initAudioContext();
+            try {
+                let stream;
+                try {
+                    // Prefer browser tab surface + suppressLocalAudioPlayback to automatically mute source tab
+                    stream = await navigator.mediaDevices.getDisplayMedia({
+                        video: { displaySurface: 'browser' },
+                        audio: {
+                            suppressLocalAudioPlayback: true,
+                            echoCancellation: false,
+                            noiseSuppression: false,
+                            autoGainControl: false
+                        },
+                        preferCurrentTab: false,
+                        selfBrowserSurface: 'exclude',
+                        surfaceSwitching: 'include',
+                        systemAudio: 'exclude'
+                    });
+                } catch (constraintErr) {
+                    if (constraintErr.name === 'TypeError' || constraintErr.name === 'OverconstrainedError') {
+                        try {
+                            // Second fallback: still request suppressLocalAudioPlayback
+                            stream = await navigator.mediaDevices.getDisplayMedia({
+                                video: true,
+                                audio: { suppressLocalAudioPlayback: true }
+                            });
+                        } catch (fallbackErr) {
+                            if (fallbackErr.name === 'TypeError' || fallbackErr.name === 'OverconstrainedError') {
+                                stream = await navigator.mediaDevices.getDisplayMedia({
+                                    video: true,
+                                    audio: true
+                                });
+                            } else {
+                                throw fallbackErr;
+                            }
+                        }
+                    } else {
+                        throw constraintErr;
+                    }
+                }
+
+                const audioTracks = stream.getAudioTracks();
+                const videoTracks = stream.getVideoTracks();
+                if (audioTracks.length === 0) {
+                    stream.getTracks().forEach(t => t.stop());
+                    showToast('ไม่พบสัญญาณเสียง! กรุณาติ๊กช่อง "แชร์เสียงแท็บ" ด้วยครับ', 'error');
+                    return;
+                }
+
+                // Attempt to enforce suppressLocalAudioPlayback on the active audio track if supported
+                let audioSettings = audioTracks[0].getSettings ? audioTracks[0].getSettings() : {};
+                if (audioSettings.suppressLocalAudioPlayback !== true && audioTracks[0].applyConstraints) {
+                    try {
+                        await audioTracks[0].applyConstraints({ suppressLocalAudioPlayback: true });
+                        audioSettings = audioTracks[0].getSettings ? audioTracks[0].getSettings() : audioSettings;
+                    } catch (_) {
+                        // Browser does not support changing suppressLocalAudioPlayback dynamically
+                    }
+                }
+
+                const videoSettings = (videoTracks[0] && videoTracks[0].getSettings) ? videoTracks[0].getSettings() : {};
+                const isBrowserTab = videoSettings.displaySurface === 'browser';
+                const isAutoMuted = audioSettings.suppressLocalAudioPlayback === true;
+
+                state.captureStream = stream;
+                state.captureSourceNode = state.audioCtx.createMediaStreamSource(stream);
+                state.captureSourceNode.connect(state.preampNode);
+
+                // Attach ONLY video tracks to preview element so it can never play duplicate audio
+                els.capturePreviewVideo.muted = true;
+                els.capturePreviewVideo.volume = 0;
+                els.capturePreviewVideo.srcObject = videoTracks.length > 0 ? new MediaStream(videoTracks) : null;
+                state.showCapturePreview = false;
+                els.capturePreviewVideo.classList.add('hidden');
+                els.btnTogglePreview.textContent = 'แสดงภาพจากแท็บ (Preview)';
+
+                // Handle user clicking "Stop sharing" in browser UI
+                audioTracks[0].onended = () => {
+                    stopTabCapture();
+                };
+
+                state.isPlaying = true;
+                updatePlaybackUI();
+                updateNowPlaying('กำลังรับเสียงจากแท็บ (ออกที่เว็บนี้โดยตรง)');
+
+                els.btnStartCapture.classList.add('hidden');
+                els.btnTogglePreview.classList.remove('hidden');
+                els.btnStopCapture.classList.remove('hidden');
+
+                // Show accurate feedback based on whether the browser muted the source tab
+                if (isAutoMuted) {
+                    els.captureEchoWarning.classList.add('hidden');
+                    els.captureBadge.textContent = 'เชื่อมต่อแล้ว • ปิดเสียงต้นทางอัตโนมัติ';
+                    els.captureBadge.className = 'text-[10px] px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/40';
+                    showToast('เชื่อมต่อสำเร็จ! ปิดเสียงแท็บต้นทางอัตโนมัติและส่งเสียงผ่าน EQ แล้ว', 'success');
+                } else {
+                    els.captureEchoWarning.classList.remove('hidden');
+                    els.captureBadge.textContent = 'เชื่อมต่อแล้ว • โปรดปิดเสียงแท็บต้นทาง';
+                    els.captureBadge.className = 'text-[10px] px-2.5 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/40';
+
+                    if (!isBrowserTab && videoSettings.displaySurface) {
+                        els.captureEchoWarningText.innerHTML =
+                            'คุณเลือกแชร์แบบ <strong>หน้าจอ/หน้าต่าง</strong> ระบบจึงปิดเสียงต้นทางอัตโนมัติไม่ได้ แนะนำให้กด <strong>"หยุดดึงเสียง"</strong> แล้วเลือกแชร์ใหม่ที่หมวด <strong class="text-cyan-300">"แท็บ Chrome / Edge"</strong> แทนครับ';
+                    } else {
+                        els.captureEchoWarningText.innerHTML =
+                            'เบราว์เซอร์ของคุณไม่ได้ปิดเสียงแท็บต้นทางให้อัตโนมัติ <strong>วิธีแก้เสียงซ้อนทันที:</strong> คลิกขวาที่แท็บต้นทาง (เช่น แท็บ YouTube ด้านบน) แล้วเลือก <strong class="text-cyan-300">"ปิดเสียงเว็บไซต์ (Mute site)"</strong> <span class="text-amber-300">(ห้ามกดปิดเสียงในตัวเล่นวิดีโอ YouTube เพราะเสียงจะหายไปทั้งหมด)</span>';
+                    }
+                    showToast('เชื่อมต่อแล้ว! หากได้ยินเสียงซ้อน ให้คลิกขวาที่แท็บต้นทางแล้วกด "ปิดเสียงเว็บไซต์ (Mute site)"', 'info');
+                }
+            } catch (err) {
+                console.error('Tab capture error:', err);
+                const msg = (err && err.message) ? err.message.toLowerCase() : '';
+                if (msg.includes('permissions policy') || msg.includes('display-capture')) {
+                    showToast('หน้าต่าง Preview จำกัดสิทธิ์ดึงเสียงแท็บ กรุณาบันทึกไฟล์ HTML ไปเปิดใน Chrome/Edge โดยตรงครับ', 'error');
+                } else if (err.name === 'NotAllowedError') {
+                    showToast('ยกเลิกการแชร์เสียงแท็บ หรือเบราว์เซอร์ไม่ได้อนุญาตสิทธิ์', 'info');
+                } else {
+                    showToast('ไม่สามารถดึงเสียงได้: ' + (err.message || err.name), 'error');
+                }
+            }
+        }
+
+        function stopTabCapture() {
+            if (state.captureSourceNode) {
+                state.captureSourceNode.disconnect();
+                state.captureSourceNode = null;
+            }
+            if (state.captureStream) {
+                state.captureStream.getTracks().forEach(t => t.stop());
+                state.captureStream = null;
+            }
+            els.capturePreviewVideo.srcObject = null;
+            els.capturePreviewVideo.classList.add('hidden');
+            els.captureEchoWarning.classList.add('hidden');
+            state.showCapturePreview = false;
+            state.isPlaying = false;
+            updatePlaybackUI();
+
+            els.captureBadge.textContent = 'ไม่ได้เชื่อมต่อ';
+            els.captureBadge.className = 'text-[10px] px-2.5 py-0.5 rounded-full bg-zinc-800 text-zinc-400';
+            els.btnStartCapture.classList.remove('hidden');
+            els.btnTogglePreview.classList.add('hidden');
+            els.btnStopCapture.classList.add('hidden');
+            if (state.activeSource === 'capture') {
+                updateNowPlaying('โหมดดึงเสียงจากแท็บ/คอมฯ');
+            }
+        }
+
+        // --- 11. Built-in Demo Synth Beat (Web Audio API) ---
+        function startDemoBeat() {
+            initAudioContext();
+            if (state.demoPlaying) return;
+
+            state.demoPlaying = true;
+            state.isPlaying = true;
+            state.demoStep = 0;
+            updatePlaybackUI();
+            els.textToggleDemo.textContent = 'หยุดบีททดสอบ';
+
+            const bpm = state.demoStyle === 'edm' ? 124 : 85;
+            const stepMs = (60 / bpm / 4) * 1000;
+
+            updateNowPlaying(`บีททดสอบ: ${state.demoStyle === 'edm' ? 'EDM Groove (124 BPM)' : 'Chill Lo-Fi (85 BPM)'}`);
+
+            state.demoInterval = setInterval(() => {
+                if (!state.audioCtx) return;
+                const t = state.audioCtx.currentTime;
+                const step = state.demoStep % 16;
+
+                if (state.demoStyle === 'edm') {
+                    if (step % 4 === 0) triggerKick(t, 0.9);
+                    if (step === 4 || step === 12) triggerSnare(t, 0.45);
+                    if (step % 2 === 1) triggerHiHat(t, 0.18);
+                    const bassNotes = [55, 55, 65.4, 55, 73.4, 55, 65.4, 82.4];
+                    if (step % 2 === 0) triggerBass(t, bassNotes[(step / 2) % bassNotes.length], 0.28);
+                    if (step === 0 || step === 8) triggerChord(t, [220, 261.63, 329.63, 392.0], 0.12, 0.6);
+                    // Centered simulated vocal/lead synth for testing Vocal Remover
+                    const leadNotes = [440, 523.25, 659.25, 587.33];
+                    if (step % 4 === 2) triggerCenterLead(t, leadNotes[(step / 4 | 0) % leadNotes.length], 0.14, 0.28);
+                } else {
+                    if (step === 0 || step === 10) triggerKick(t, 0.75);
+                    if (step === 4 || step === 12) triggerSnare(t, 0.3);
+                    if (step % 2 === 0) triggerHiHat(t, 0.1);
+                    if (step === 0) triggerChord(t, [174.61, 220, 261.63, 329.63], 0.12, 1.3);
+                    if (step === 8) triggerChord(t, [146.83, 196.0, 246.94, 293.66], 0.12, 1.3);
+                    if (step === 0 || step === 8) triggerBass(t, step === 0 ? 87.31 : 73.42, 0.25);
+                    if (step === 2 || step === 10) triggerCenterLead(t, step === 2 ? 523.25 : 440, 0.12, 0.45);
+                }
+
+                state.demoStep++;
+            }, stepMs);
+        }
+
+        function stopDemoBeat() {
+            if (state.demoInterval) {
+                clearInterval(state.demoInterval);
+                state.demoInterval = null;
+            }
+            state.demoPlaying = false;
+            state.isPlaying = false;
+            updatePlaybackUI();
+            els.textToggleDemo.textContent = 'เริ่มเล่นบีททดสอบ';
+        }
+
+        function triggerKick(time, gainVal) {
+            const osc = state.audioCtx.createOscillator();
+            const gain = state.audioCtx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(140, time);
+            osc.frequency.exponentialRampToValueAtTime(38, time + 0.14);
+            gain.gain.setValueAtTime(gainVal, time);
+            gain.gain.exponentialRampToValueAtTime(0.001, time + 0.22);
+            osc.connect(gain);
+            gain.connect(state.preampNode);
+            osc.start(time);
+            osc.stop(time + 0.24);
+        }
+
+        function triggerSnare(time, gainVal) {
+            const bufferSize = state.audioCtx.sampleRate * 0.15;
+            const buffer = state.audioCtx.createBuffer(1, bufferSize, state.audioCtx.sampleRate);
+            const data = buffer.getChannelData(0);
+            for (let i = 0; i < bufferSize; i++) data[i] = Math.random() * 2 - 1;
+
+            const noise = state.audioCtx.createBufferSource();
+            noise.buffer = buffer;
+
+            const filter = state.audioCtx.createBiquadFilter();
+            filter.type = 'bandpass';
+            filter.frequency.value = 1800;
+
+            const gain = state.audioCtx.createGain();
+            gain.gain.setValueAtTime(gainVal, time);
+            gain.gain.exponentialRampToValueAtTime(0.001, time + 0.15);
+
+            noise.connect(filter);
+            filter.connect(gain);
+            gain.connect(state.preampNode);
+            noise.start(time);
+        }
+
+        function triggerHiHat(time, gainVal) {
+            const bufferSize = state.audioCtx.sampleRate * 0.05;
+            const buffer = state.audioCtx.createBuffer(1, bufferSize, state.audioCtx.sampleRate);
+            const data = buffer.getChannelData(0);
+            for (let i = 0; i < bufferSize; i++) data[i] = Math.random() * 2 - 1;
+
+            const noise = state.audioCtx.createBufferSource();
+            noise.buffer = buffer;
+
+            const filter = state.audioCtx.createBiquadFilter();
+            filter.type = 'highpass';
+            filter.frequency.value = 7000;
+
+            const gain = state.audioCtx.createGain();
+            gain.gain.setValueAtTime(gainVal, time);
+            gain.gain.exponentialRampToValueAtTime(0.001, time + 0.05);
+
+            noise.connect(filter);
+            filter.connect(gain);
+            gain.connect(state.preampNode);
+            noise.start(time);
+        }
+
+        function triggerBass(time, freq, gainVal) {
+            const osc = state.audioCtx.createOscillator();
+            const filter = state.audioCtx.createBiquadFilter();
+            const gain = state.audioCtx.createGain();
+            osc.type = 'sawtooth';
+            osc.frequency.setValueAtTime(freq, time);
+            filter.type = 'lowpass';
+            filter.frequency.value = 420;
+            gain.gain.setValueAtTime(gainVal, time);
+            gain.gain.exponentialRampToValueAtTime(0.001, time + 0.22);
+            osc.connect(filter);
+            filter.connect(gain);
+            gain.connect(state.preampNode);
+            osc.start(time);
+            osc.stop(time + 0.24);
+        }
+
+        function triggerChord(time, freqs, gainVal, dur) {
+            freqs.forEach((f, i) => {
+                const osc = state.audioCtx.createOscillator();
+                const gain = state.audioCtx.createGain();
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(f, time);
+                gain.gain.setValueAtTime(0.001, time);
+                gain.gain.linearRampToValueAtTime(gainVal, time + 0.03);
+                gain.gain.exponentialRampToValueAtTime(0.001, time + dur);
+                osc.connect(gain);
+
+                // Pan chords wide in stereo so Vocal Remover keeps instrumental chords intact
+                if (state.audioCtx.createStereoPanner) {
+                    const panner = state.audioCtx.createStereoPanner();
+                    panner.pan.value = i % 2 === 0 ? -0.65 : 0.65;
+                    gain.connect(panner);
+                    panner.connect(state.preampNode);
+                } else {
+                    gain.connect(state.preampNode);
+                }
+                osc.start(time);
+                osc.stop(time + dur + 0.02);
+            });
+        }
+
+        function triggerCenterLead(time, freq, gainVal, dur) {
+            const osc = state.audioCtx.createOscillator();
+            const gain = state.audioCtx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(freq, time);
+            gain.gain.setValueAtTime(0.001, time);
+            gain.gain.linearRampToValueAtTime(gainVal, time + 0.02);
+            gain.gain.exponentialRampToValueAtTime(0.001, time + dur);
+            osc.connect(gain);
+            gain.connect(state.preampNode);
+            osc.start(time);
+            osc.stop(time + dur + 0.02);
+        }
+
+        // --- 12. Unified Play / Pause Controller ---
+        function toggleMasterPlayPause() {
+            initAudioContext();
+
+            if (state.activeSource === 'local') {
+                if (state.playlist.length === 0) {
+                    showToast('กรุณาเลือกไฟล์เพลงจากเครื่องก่อนครับ', 'info');
+                    return;
+                }
+                if (state.currentTrackIndex === -1) {
+                    loadTrack(0, true);
+                    return;
+                }
+                if (els.audioEl.paused) {
+                    els.audioEl.play().then(() => {
+                        state.isPlaying = true;
+                        updatePlaybackUI();
+                    }).catch(() => {});
+                } else {
+                    els.audioEl.pause();
+                    state.isPlaying = false;
+                    updatePlaybackUI();
+                }
+            } else if (state.activeSource === 'capture') {
+                if (!state.captureStream && !state.micStream) {
+                    if (isMobileOrIPad()) {
+                        startLiveInput();
+                    } else {
+                        startTabCapture();
+                    }
+                } else {
+                    if (state.audioCtx.state === 'running') {
+                        state.audioCtx.suspend();
+                        state.isPlaying = false;
+                    } else {
+                        state.audioCtx.resume();
+                        state.isPlaying = true;
+                    }
+                    updatePlaybackUI();
+                }
+            } else if (state.activeSource === 'demo') {
+                if (state.demoPlaying) {
+                    stopDemoBeat();
+                } else {
+                    startDemoBeat();
+                }
+            }
+        }
+
+        // --- 13. Real-time Audio Spectrum Visualizer (Main & Mini) ---
+        const mainCtx = els.mainCanvas.getContext('2d');
+        const miniCtx = els.miniCanvas.getContext('2d');
+        let freqData = new Uint8Array(128);
+        const peakCaps = new Float32Array(48).fill(0);
+
+        function resizeCanvases() {
+            const dpr = window.devicePixelRatio || 1;
+            const rect = els.mainCanvas.getBoundingClientRect();
+            if (rect.width > 0 && rect.height > 0) {
+                els.mainCanvas.width = rect.width * dpr;
+                els.mainCanvas.height = rect.height * dpr;
+                mainCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+            }
+
+            const miniRect = els.miniCanvas.getBoundingClientRect();
+            if (miniRect.width > 0 && miniRect.height > 0) {
+                els.miniCanvas.width = miniRect.width * dpr;
+                els.miniCanvas.height = miniRect.height * dpr;
+                miniCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+            }
+        }
+
+        function drawVisualizers() {
+            requestAnimationFrame(drawVisualizers);
+
+            if (state.isInitialized && state.analyserNode) {
+                if (freqData.length !== state.analyserNode.frequencyBinCount) {
+                    freqData = new Uint8Array(state.analyserNode.frequencyBinCount);
+                }
+                state.analyserNode.getByteFrequencyData(freqData);
+            } else {
+                freqData.fill(0);
+            }
+
+            // Draw Main Visualizer
+            if (!state.isMinimized) {
+                const w = els.mainCanvas.clientWidth;
+                const h = els.mainCanvas.clientHeight;
+                if (w > 0 && h > 0) {
+                    mainCtx.clearRect(0, 0, w, h);
+
+                    const barCount = 48;
+                    const gap = 3;
+                    const barWidth = (w - gap * (barCount - 1)) / barCount;
+
+                    const grad = mainCtx.createLinearGradient(0, h, 0, 0);
+                    grad.addColorStop(0, '#06b6d4');
+                    grad.addColorStop(0.6, '#8b5cf6');
+                    grad.addColorStop(1, '#38bdf8');
+
+                    for (let i = 0; i < barCount; i++) {
+                        const dataIdx = Math.floor(i * (freqData.length * 0.75) / barCount);
+                        const val = freqData[dataIdx] || 0;
+                        const barHeight = Math.max(3, (val / 255) * (h - 24));
+                        const x = i * (barWidth + gap);
+                        const y = h - barHeight - 14;
+
+                        // Update Peak Cap
+                        if (barHeight > peakCaps[i]) {
+                            peakCaps[i] = barHeight;
+                        } else {
+                            peakCaps[i] = Math.max(barHeight, peakCaps[i] - 1.2);
+                        }
+
+                        mainCtx.fillStyle = grad;
+                        mainCtx.beginPath();
+                        if (mainCtx.roundRect) {
+                            mainCtx.roundRect(x, y, barWidth, barHeight, [4, 4, 0, 0]);
+                        } else {
+                            mainCtx.rect(x, y, barWidth, barHeight);
+                        }
+                        mainCtx.fill();
+
+                        // Draw Peak Cap
+                        const capY = h - peakCaps[i] - 18;
+                        mainCtx.fillStyle = '#e0f2fe';
+                        mainCtx.fillRect(x, capY, barWidth, 2);
+                    }
+                }
+            }
+
+            // Draw Mini Visualizer
+            if (state.isMinimized) {
+                const mw = els.miniCanvas.clientWidth;
+                const mh = els.miniCanvas.clientHeight;
+                if (mw > 0 && mh > 0) {
+                    miniCtx.clearRect(0, 0, mw, mh);
+                    const bars = 8;
+                    const bw = (mw - (bars - 1) * 2) / bars;
+                    miniCtx.fillStyle = '#06b6d4';
+                    for (let i = 0; i < bars; i++) {
+                        const val = freqData[i * 4] || 0;
+                        const bh = Math.max(2, (val / 255) * (mh - 4));
+                        miniCtx.fillRect(i * (bw + 2), mh - bh - 2, bw, bh);
+                    }
+                }
+            }
+        }
+
+        // --- 14. Minimize / Expand & Draggable Floating Tab ---
+        function minimizeToTab() {
+            state.isMinimized = true;
+            els.mainWindow.classList.add('window-minimized');
+            els.miniTab.classList.remove('mini-tab-hidden');
+            els.miniTab.classList.add('mini-tab-visible');
+            setTimeout(resizeCanvases, 50);
+        }
+
+        function expandFromTab() {
+            state.isMinimized = false;
+            els.miniTab.classList.remove('mini-tab-visible');
+            els.miniTab.classList.add('mini-tab-hidden');
+            els.mainWindow.classList.remove('window-minimized');
+            setTimeout(resizeCanvases, 50);
+        }
+
+        function initDraggableMiniTab() {
+            let isDragging = false;
+            let startX = 0, startY = 0;
+            let origLeft = 0, origTop = 0;
+
+            const onPointerDown = (e) => {
+                if (e.target.closest('button')) return;
+                isDragging = true;
+                const rect = els.miniTab.getBoundingClientRect();
+                origLeft = rect.left;
+                origTop = rect.top;
+                startX = e.clientX || (e.touches && e.touches[0].clientX) || 0;
+                startY = e.clientY || (e.touches && e.touches[0].clientY) || 0;
+                els.miniTab.style.transition = 'none';
+            };
+
+            const onPointerMove = (e) => {
+                if (!isDragging) return;
+                if (e.cancelable) e.preventDefault();
+                const clientX = e.clientX || (e.touches && e.touches[0].clientX) || 0;
+                const clientY = e.clientY || (e.touches && e.touches[0].clientY) || 0;
+                const dx = clientX - startX;
+                const dy = clientY - startY;
+
+                const maxLeft = window.innerWidth - els.miniTab.offsetWidth - 8;
+                const maxTop = window.innerHeight - els.miniTab.offsetHeight - 8;
+                const newLeft = Math.max(8, Math.min(maxLeft, origLeft + dx));
+                const newTop = Math.max(8, Math.min(maxTop, origTop + dy));
+
+                els.miniTab.style.left = `${newLeft}px`;
+                els.miniTab.style.top = `${newTop}px`;
+                els.miniTab.style.right = 'auto';
+                els.miniTab.style.bottom = 'auto';
+            };
+
+            const onPointerUp = () => {
+                if (!isDragging) return;
+                isDragging = false;
+                els.miniTab.style.transition = '';
+            };
+
+            els.miniDragHandle.addEventListener('mousedown', onPointerDown);
+            window.addEventListener('mousemove', onPointerMove);
+            window.addEventListener('mouseup', onPointerUp);
+
+            els.miniDragHandle.addEventListener('touchstart', onPointerDown, { passive: true });
+            window.addEventListener('touchmove', onPointerMove, { passive: false });
+            window.addEventListener('touchend', onPointerUp);
+        }
+
+        // --- 15. Event Listeners & Initialization ---
+        function setMasterVolume(val) {
+            els.volumeSlider.value = val;
+            els.miniVolumeSlider.value = val;
+            const pctText = `${Math.round(val * 100)}%`;
+            els.volumeVal.textContent = pctText;
+            els.miniVolumeVal.textContent = pctText;
+            if (state.isInitialized && state.masterGainNode) {
+                state.masterGainNode.gain.setTargetAtTime(val, state.audioCtx.currentTime, 0.02);
+            }
+        }
+
+        function bindEvents() {
+            // Source Tabs
+            els.sourceTabs.forEach(tab => {
+                tab.addEventListener('click', () => switchSource(tab.dataset.source));
+            });
+
+            // Transport Controls
+            els.btnPlayPause.addEventListener('click', toggleMasterPlayPause);
+            els.miniBtnPlay.addEventListener('click', toggleMasterPlayPause);
+
+            els.btnPrev.addEventListener('click', () => {
+                if (state.activeSource === 'local' && state.playlist.length > 0) {
+                    const prevIdx = (state.currentTrackIndex - 1 + state.playlist.length) % state.playlist.length;
+                    loadTrack(prevIdx, true);
+                }
+            });
+
+            els.btnNext.addEventListener('click', () => {
+                if (state.activeSource === 'local' && state.playlist.length > 0) {
+                    const nextIdx = (state.currentTrackIndex + 1) % state.playlist.length;
+                    loadTrack(nextIdx, true);
+                }
+            });
+
+            // Audio Element Events
+            els.audioEl.addEventListener('timeupdate', () => {
+                if (!isNaN(els.audioEl.duration) && els.audioEl.duration > 0) {
+                    els.seekSlider.value = (els.audioEl.currentTime / els.audioEl.duration) * 100;
+                    els.timeCurrent.textContent = formatTime(els.audioEl.currentTime);
+                    els.timeDuration.textContent = formatTime(els.audioEl.duration);
+                }
+            });
+
+            els.audioEl.addEventListener('ended', () => {
+                if (state.playlist.length > 1) {
+                    const nextIdx = (state.currentTrackIndex + 1) % state.playlist.length;
+                    loadTrack(nextIdx, true);
+                } else {
+                    state.isPlaying = false;
+                    updatePlaybackUI();
+                }
+            });
+
+            els.seekSlider.addEventListener('input', (e) => {
+                if (!isNaN(els.audioEl.duration) && els.audioEl.duration > 0) {
+                    els.audioEl.currentTime = (parseFloat(e.target.value) / 100) * els.audioEl.duration;
+                }
+            });
+
+            // Master Volume (Synced between Main & Mini Tab)
+            els.volumeSlider.addEventListener('input', (e) => setMasterVolume(parseFloat(e.target.value)));
+            els.miniVolumeSlider.addEventListener('input', (e) => setMasterVolume(parseFloat(e.target.value)));
+
+            // Local File Input & Drag-Drop
+            els.fileInput.addEventListener('change', (e) => {
+                if (e.target.files.length > 0) {
+                    handleFiles(e.target.files);
+                    e.target.value = '';
+                }
+            });
+
+            els.dropzone.addEventListener('dragover', (e) => {
+                e.preventDefault();
+                els.dropzone.classList.add('border-cyan-400', 'bg-cyan-500/10');
+            });
+
+            els.dropzone.addEventListener('dragleave', () => {
+                els.dropzone.classList.remove('border-cyan-400', 'bg-cyan-500/10');
+            });
+
+            els.dropzone.addEventListener('drop', (e) => {
+                e.preventDefault();
+                els.dropzone.classList.remove('border-cyan-400', 'bg-cyan-500/10');
+                if (e.dataTransfer.files.length > 0) {
+                    handleFiles(e.dataTransfer.files);
+                }
+            });
+
+            els.btnClearPlaylist.addEventListener('click', () => {
+                els.audioEl.pause();
+                els.audioEl.removeAttribute('src');
+                els.audioEl.classList.add('hidden');
+                state.playlist.forEach(t => URL.revokeObjectURL(t.url));
+                state.playlist = [];
+                state.currentTrackIndex = -1;
+                state.isPlaying = false;
+                els.seekSlider.value = 0;
+                els.timeCurrent.textContent = '0:00';
+                els.timeDuration.textContent = '0:00';
+                updatePlaybackUI();
+                updateNowPlaying('ยังไม่ได้เลือกแหล่งเสียง');
+                renderPlaylist();
+            });
+
+            // Capture & Live Input Controls
+            els.btnStartCapture.addEventListener('click', startTabCapture);
+            els.btnStopCapture.addEventListener('click', stopTabCapture);
+            els.btnStartMic.addEventListener('click', startLiveInput);
+            els.btnStopMic.addEventListener('click', stopLiveInput);
+            els.btnJumpLocal.addEventListener('click', () => {
+                switchSource('local');
+                els.fileInput.click();
+            });
+            els.btnTogglePreview.addEventListener('click', () => {
+                state.showCapturePreview = !state.showCapturePreview;
+                els.capturePreviewVideo.classList.toggle('hidden', !state.showCapturePreview);
+                els.btnTogglePreview.textContent = state.showCapturePreview ? 'ซ่อนภาพ (ดูกราฟ EQ)' : 'แสดงภาพจากแท็บ (Preview)';
+            });
+
+            // Demo Controls
+            els.beatStyleBtns.forEach(btn => {
+                btn.addEventListener('click', () => {
+                    state.demoStyle = btn.dataset.beat;
+                    els.beatStyleBtns.forEach(b => {
+                        const active = b.dataset.beat === state.demoStyle;
+                        b.className = active
+                            ? 'beat-style-btn py-2 px-3 rounded-xl text-xs font-medium bg-violet-500/20 border border-violet-500/50 text-violet-200 cursor-pointer transition'
+                            : 'beat-style-btn py-2 px-3 rounded-xl text-xs font-medium bg-zinc-900 border border-zinc-800 text-zinc-400 hover:text-zinc-200 cursor-pointer transition';
+                    });
+                    if (state.demoPlaying) {
+                        stopDemoBeat();
+                        startDemoBeat();
+                    }
+                });
+            });
+
+            els.btnToggleDemo.addEventListener('click', () => {
+                if (state.demoPlaying) stopDemoBeat();
+                else startDemoBeat();
+            });
+
+            // EQ Controls
+            els.btnEqBypass.addEventListener('click', toggleEqBypass);
+            els.miniBtnEq.addEventListener('click', toggleEqBypass);
+
+            els.preampSlider.addEventListener('input', (e) => {
+                setPreamp(parseFloat(e.target.value));
+            });
+
+            els.preampSlider.addEventListener('dblclick', () => {
+                setPreamp(0);
+            });
+
+            els.presetSelect.addEventListener('change', (e) => {
+                if (e.target.value !== '__modified__') {
+                    applyPreset(e.target.value);
+                }
+            });
+
+            // Vocal Remover & Instrument Cutter Events
+            els.vocalCutSlider.addEventListener('input', (e) => {
+                setVocalCut(parseInt(e.target.value, 10));
+            });
+
+            els.vocalStepBtns.forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const pct = parseInt(btn.dataset.vocal, 10);
+                    setVocalCut(pct);
+                    if (pct === 100) showToast('เปิดโหมดคาราโอเกะ (ตัดเสียงร้อง 100%)', 'info');
+                });
+            });
+
+            els.miniBtnVocal.addEventListener('click', () => {
+                const nextPct = state.vocalCut === 0 ? 50 : state.vocalCut < 100 ? 100 : 0;
+                setVocalCut(nextPct);
+            });
+
+            els.sliderCutBass.addEventListener('input', (e) => setInstrumentCut('bass', parseInt(e.target.value, 10)));
+            els.btnToggleBass.addEventListener('click', () => setInstrumentCut('bass', state.instrumentCut.bass > 0 ? 0 : 100));
+
+            els.sliderCutDrums.addEventListener('input', (e) => setInstrumentCut('drums', parseInt(e.target.value, 10)));
+            els.btnToggleDrums.addEventListener('click', () => setInstrumentCut('drums', state.instrumentCut.drums > 0 ? 0 : 100));
+
+            els.sliderCutGuitar.addEventListener('input', (e) => setInstrumentCut('guitar', parseInt(e.target.value, 10)));
+            els.btnToggleGuitar.addEventListener('click', () => setInstrumentCut('guitar', state.instrumentCut.guitar > 0 ? 0 : 100));
+
+            els.btnStemReset.addEventListener('click', () => {
+                setVocalCut(0);
+                setInstrumentCut('bass', 0);
+                setInstrumentCut('drums', 0);
+                setInstrumentCut('guitar', 0);
+                showToast('รีเซ็ตตัวตัดเสียงนักร้องและเครื่องดนตรีทั้งหมดแล้ว', 'info');
+            });
+
+            els.btnEqReset.addEventListener('click', () => {
+                setPreamp(0);
+                applyPreset('Flat (ปกติ)');
+                showToast('รีเซ็ต EQ เป็นค่าปกติ (Flat) แล้ว', 'info');
+            });
+
+            // Custom Preset Save / Delete
+            els.btnOpenSavePreset.addEventListener('click', () => {
+                els.savePresetBar.classList.remove('hidden');
+                els.savePresetBar.classList.add('flex');
+                els.customPresetName.value = '';
+                els.customPresetName.focus();
+            });
+
+            els.btnCancelSavePreset.addEventListener('click', () => {
+                els.savePresetBar.classList.add('hidden');
+                els.savePresetBar.classList.remove('flex');
+            });
+
+            els.btnConfirmSavePreset.addEventListener('click', () => {
+                const name = els.customPresetName.value.trim();
+                if (!name) {
+                    showToast('กรุณากรอกชื่อพรีเซ็ตก่อนบันทึก', 'error');
+                    return;
+                }
+                state.customPresets[name] = [...state.bandGains];
+                saveCustomPresetsToStorage();
+                els.savePresetBar.classList.add('hidden');
+                els.savePresetBar.classList.remove('flex');
+                applyPreset(`custom:${name}`);
+                showToast(`บันทึกพรีเซ็ต "${name}" เรียบร้อยแล้ว`, 'success');
+            });
+
+            els.btnDeletePreset.addEventListener('click', () => {
+                if (!state.currentPreset.startsWith('custom:')) return;
+                const name = state.currentPreset.replace('custom:', '');
+                delete state.customPresets[name];
+                saveCustomPresetsToStorage();
+                applyPreset('Flat (ปกติ)');
+                showToast(`ลบพรีเซ็ต "${name}" แล้ว`, 'info');
+            });
+
+            // Minimize / Expand
+            els.btnMinimize.addEventListener('click', minimizeToTab);
+            els.btnExpand.addEventListener('click', expandFromTab);
+
+            // Resize listener
+            window.addEventListener('resize', resizeCanvases);
+        }
+
+        // --- 16. Bootstrapping ---
+        window.addEventListener('DOMContentLoaded', () => {
+            loadCustomPresets();
+            buildEqUI();
+            populatePresetDropdown('Flat (ปกติ)');
+            bindEvents();
+            initDraggableMiniTab();
+            resizeCanvases();
+            drawVisualizers();
+        });
+    </script>
+</body>
+</html>
